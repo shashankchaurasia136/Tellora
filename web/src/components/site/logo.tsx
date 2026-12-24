@@ -1,5 +1,8 @@
 import { site } from "@/site.config"
 import { cn } from "@/lib/utils"
+// Imported, not linked from public/, so the file name carries a hash and a
+// new logo shows at once instead of after browsers' cached copy expires.
+import icon from "../../../design/icon.svg"
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -12,7 +15,7 @@ export function Logo({ className }: { className?: string }) {
       )}
     >
       <img
-        src="/icon.png"
+        src={icon}
         alt=""
         width={36}
         height={36}

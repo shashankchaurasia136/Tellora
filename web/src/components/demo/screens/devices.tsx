@@ -7,7 +7,7 @@ const DETAILS = [
   ["Connection", "Same Wi-Fi"],
   ["This Mac", "192.168.1.24, port 8765"],
   ["Encryption", "AES-256-GCM"],
-  ["Phone app", "Tellora 2.1.12"],
+  ["Phone app", "Tellora 2.1.13"],
 ]
 
 export function DevicesScreen() {

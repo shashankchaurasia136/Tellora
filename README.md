@@ -18,8 +18,8 @@ between, and everything between the two devices is encrypted.
 
 | App | Version | Built with |
 |---|---|---|
-| Mac | 2.1.10 | Swift, SwiftUI |
-| Android | 2.1.12 | Kotlin, Jetpack Compose |
+| Mac | 2.1.11 | Swift, SwiftUI |
+| Android | 2.1.13 | Kotlin, Jetpack Compose |
 | Windows | 2.0.2 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
 
 ## Features
@@ -149,6 +149,7 @@ over the old app. Back the keystore up.
 
 | Date (2026) | Versions | What changed |
 |---|---|---|
+| 25 Dec | Phone 2.1.13, Mac 2.1.11 | New app icon, the same as the website's logo; new website design |
 | 23 Dec | Phone 2.1.11 – 2.1.12, Mac 2.1.10 | Update the phone app from the Mac; Copy Code for one-time codes; the pairing kept out of backups |
 | 12 Dec | Phone 2.1.10 | Only SIM calls on the Mac, not WhatsApp and other app calls |
 | 6 Dec | Phone 2.1.8 – 2.1.9 | Steadier reconnects over Wi-Fi and the cable; showcase website |
