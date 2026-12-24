@@ -13,3 +13,8 @@
 # entry points, so R8 would otherwise drop or rename it. Its overrides of
 # hidden framework methods (ShellEnvironment's context) must keep their names.
 -keep class com.tellora.android.helper.** { *; }
+
+# ML Kit (the QR scanner) creates its component registrars by reflection,
+# from names in the manifest. Without this R8 drops their constructors and
+# the scanner crashes the app when it opens.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { public <init>(); }
