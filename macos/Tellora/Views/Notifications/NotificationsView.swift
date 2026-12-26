@@ -3,6 +3,7 @@ import SwiftUI
 struct NotificationsView: View {
     @Environment(ConnectionManager.self) private var connection
     @State private var choosingApps = false
+    @AppStorage("sensitiveCodesHintDismissed") private var hintDismissed = false
 
     private var service: NotificationService { connection.notifications }
 
@@ -21,6 +22,9 @@ struct NotificationsView: View {
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if !hintDismissed && service.items.contains(where: \.isRedacted) {
+                            SensitiveCodesHint { hintDismissed = true }
                         }
                         ForEach(service.items) { notification in
                             NotificationCard(notification: notification,
@@ -236,5 +240,54 @@ private struct NotificationCard: View {
         service.reply(replyText, to: notification)
         replyText = ""
         replying = false
+    }
+}
+
+/// Shown when Android hides a notification's text ("Sensitive notification
+/// content hidden"). Android 15 and newer hide one-time codes from apps that
+/// read notifications; an app op, set once over USB, lets Tellora see them.
+private struct SensitiveCodesHint: View {
+    static let command = "adb shell appops set com.tellora.android RECEIVE_SENSITIVE_NOTIFICATIONS allow"
+
+    let dismiss: () -> Void
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Label("Your phone is hiding one-time codes from Tellora", systemImage: "eye.slash")
+                    .font(.headline)
+                Spacer()
+                Button("Don't show again", action: dismiss)
+                    .buttonStyle(.link)
+                    .font(.callout)
+            }
+            Text("Android 15 and newer hide codes from apps that read notifications, so Copy Code can't see them. To allow Tellora once: turn on USB debugging on the phone, connect it to this Mac with a cable, run this command in Terminal, then restart the phone.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Text(Self.command)
+                    .font(.system(.callout, design: .monospaced))
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                Button(copied ? "Copied" : "Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Self.command, forType: .string)
+                    copied = true
+                }
+            }
+            Text("The command needs Android's platform tools (`brew install --cask android-platform-tools`). You only do this once; updates keep it.")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.orange.opacity(0.35)))
     }
 }

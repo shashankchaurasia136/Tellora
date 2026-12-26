@@ -35,6 +35,13 @@ nonisolated struct PhoneNotification: Codable, Sendable, Identifiable, Equatable
     var buttonActions: [Action] { actions.filter { !$0.reply } }
     /// A one-time code (OTP) in the newest message, for "Copy Code".
     var oneTimeCode: String? { OneTimeCode.find(title: title, body: latestMessage ?? text) }
+    /// True if Android hid the text from Tellora (Android 15+ does this to
+    /// notifications it thinks hold a one-time code). See SensitiveCodesHint.
+    var isRedacted: Bool {
+        [text, latestMessage ?? ""].contains {
+            $0.localizedCaseInsensitiveContains("Sensitive notification content hidden")
+        }
+    }
 }
 
 // MARK: - Wire payloads

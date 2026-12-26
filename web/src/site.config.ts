@@ -29,12 +29,12 @@ export const site = {
   },
   downloads: {
     mac: {
-      version: "2.1.12",
-      file: "Tellora-2.1.12-macOS.zip",
-      url: `${release}/Tellora-2.1.12-macOS.zip`,
-      bytes: 11093087,
+      version: "2.1.13",
+      file: "Tellora-2.1.13-macOS.zip",
+      url: `${release}/Tellora-2.1.13-macOS.zip`,
+      bytes: 11102064,
       sha256:
-        "5019579b2779e84077e04dcbda89b4dddd34854e03845fc9111fa30cc2aa5a35",
+        "fb8233d00ce5307329d2e93e13e3e4d990946ba6fe92eeee9ee206d651d0d233",
     },
     android: {
       version: "2.1.14",

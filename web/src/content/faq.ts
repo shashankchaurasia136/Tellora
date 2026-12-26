@@ -45,6 +45,11 @@ export const FAQ = [
       "Yes, to start it. Turn on USB debugging, plug the phone in and start remote control from the Mac. Then you can unplug the cable, and it keeps working until the phone restarts. Viewing the screen without controlling it doesn't need USB debugging.",
   },
   {
+    question: "Why does a code notification say \"Sensitive notification content hidden\"?",
+    answer:
+      "Android 15 and newer hide one-time codes from apps that read notifications, so Copy Code can't see them. You can allow Tellora once: turn on USB debugging, connect the phone to your Mac, run adb shell appops set com.tellora.android RECEIVE_SENSITIVE_NOTIFICATIONS allow in Terminal, then restart the phone. The setup guide has the steps.",
+  },
+  {
     question: "Why does Tellora need unrestricted battery usage?",
     answer:
       "Android can stop apps that run in the background to save power. If it stops Tellora, notifications and calls no longer reach your Mac. On Samsung phones, also keep Tellora out of the Sleeping apps list.",

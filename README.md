@@ -18,7 +18,7 @@ between, and everything between the two devices is encrypted.
 
 | App | Version | Built with |
 |---|---|---|
-| Mac | 2.1.12 | Swift, SwiftUI |
+| Mac | 2.1.13 | Swift, SwiftUI |
 | Android | 2.1.14 | Kotlin, Jetpack Compose |
 | Windows | 2.0.2 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
 
@@ -28,7 +28,8 @@ between, and everything between the two devices is encrypted.
   and in a list. Reply, use the notification's own buttons, or dismiss it on
   the phone. Mute noisy apps on the Mac only.
 - **Copy Code.** When a notification holds a one-time code (OTP), its banner
-  and card get **Copy Code**. Paste it with ⌘V.
+  and card get **Copy Code**. Paste it with ⌘V. On Android 15 and newer this
+  needs a one-time step over USB ([docs/INSTALL.md](docs/INSTALL.md)).
 - **CallBridge.** Incoming and outgoing calls appear on the Mac with the
   caller's name and photo. Answer, decline or hang up from the Mac; a missed
   call leaves a banner. The call audio stays on the phone.
@@ -97,8 +98,8 @@ confirm once.
 3. **Pair:** on the Mac, **Devices → Pair Phone**; on the phone, **Pair with
    PC or Mac**, and scan the code.
 
-The full guide, with the optional automatic phone clipboard and Samsung
-battery settings, is [docs/INSTALL.md](docs/INSTALL.md). For Windows, see
+The full guide, with the optional automatic phone clipboard, Copy Code on
+Android 15 and newer, and Samsung battery settings, is [docs/INSTALL.md](docs/INSTALL.md). For Windows, see
 [docs/INSTALL-Windows.md](docs/INSTALL-Windows.md).
 
 ## Build from source
@@ -149,6 +150,7 @@ over the old app. Back the keystore up.
 
 | Date (2026) | Versions | What changed |
 |---|---|---|
+| 26 Dec | Mac 2.1.13 | Explains how to fix one-time codes that Android 15 and newer hide ("Sensitive notification content hidden") |
 | 25 Dec | Phone 2.1.13 – 2.1.14, Mac 2.1.11 – 2.1.12 | New app icon, the same as the website's logo; new website design; fixed the app closing when you open the pairing scanner |
 | 23 Dec | Phone 2.1.11 – 2.1.12, Mac 2.1.10 | Update the phone app from the Mac; Copy Code for one-time codes; the pairing kept out of backups |
 | 12 Dec | Phone 2.1.10 | Only SIM calls on the Mac, not WhatsApp and other app calls |

@@ -156,6 +156,25 @@ Good to know:
   to the front for a split second to read the clipboard. An open keyboard
   may close.
 
+## Optional: Copy Code on Android 15 and newer
+
+Android 15 and newer hide one-time codes from apps that read notifications.
+On the Mac, a code notification then says **"Sensitive notification content
+hidden"** and has no **Copy Code** button. To let Tellora see them:
+
+1. Do steps 1 to 3 of the clipboard setup above (USB debugging, `adb`, cable).
+2. **Run this in Terminal:**
+   ```
+   adb shell appops set com.tellora.android RECEIVE_SENSITIVE_NOTIFICATIONS allow
+   ```
+   No output means it worked.
+3. **Restart the phone.** Android checks this setting when Tellora starts
+   reading notifications, so it only takes effect after a restart.
+
+Codes now show on the Mac with **Copy Code**. You can unplug the cable and
+turn USB debugging back off. Like the clipboard permission, this survives
+restarts and updates, and is only lost if you uninstall Tellora.
+
 ## If something doesn't work
 
 - **"Send to Phone" isn't in the right-click menu**: System Settings → Keyboard
