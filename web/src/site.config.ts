@@ -16,7 +16,7 @@ export type DownloadTarget = {
 }
 
 const release =
-  "https://github.com/shashankchaurasia136/Tellora/releases/download/v2.1.14"
+  "https://github.com/shashankchaurasia136/Tellora/releases/download/v2.1.15"
 
 export const site = {
   name: "Tellora",
@@ -29,20 +29,20 @@ export const site = {
   },
   downloads: {
     mac: {
-      version: "2.1.14",
-      file: "Tellora-2.1.14-macOS.zip",
-      url: `${release}/Tellora-2.1.14-macOS.zip`,
-      bytes: 11147510,
+      version: "2.1.15",
+      file: "Tellora-2.1.15-macOS.zip",
+      url: `${release}/Tellora-2.1.15-macOS.zip`,
+      bytes: 11159228,
       sha256:
-        "550ec753daf862132535940556448ae59d77b5651b81916938cc4e07cbe98a7c",
+        "0c94101818fe0721c35342cefd0b77dc503ea4d5d7e366e19b25bc8f0177c161",
     },
     android: {
-      version: "2.1.14",
-      file: "Tellora-2.1.14-Android.apk",
-      url: `${release}/Tellora-2.1.14-Android.apk`,
-      bytes: 2714509,
+      version: "2.1.15",
+      file: "Tellora-2.1.15-Android.apk",
+      url: `${release}/Tellora-2.1.15-Android.apk`,
+      bytes: 2730893,
       sha256:
-        "e580bedc68f3d41dc0836ac99dc506d1761fce509897ad7e6e64c8d7937c2872",
+        "358205b8528d6654a57ce2320ee71e35c84fbf2fce00e3500c9fb8bfa8da2889",
     },
   } satisfies Record<string, DownloadTarget>,
 }
