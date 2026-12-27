@@ -44,6 +44,7 @@ import com.tellora.android.pairing.PairedMac
 import com.tellora.android.pairing.PairingOffer
 import com.tellora.android.pairing.PairingStore
 import com.tellora.android.ui.Card
+import com.tellora.android.ui.GlassBackdrop
 import com.tellora.android.ui.NB
 import com.tellora.android.ui.SectionTitle
 import com.tellora.android.ui.StatusDot
@@ -74,7 +75,7 @@ class MainActivity : ComponentActivity() {
                     background = NB.Background,
                     surface = NB.Card,
                     primary = NB.Accent,
-                    secondaryContainer = NB.Divider,
+                    secondaryContainer = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f),
                     onSecondaryContainer = NB.Text,
                 )
             ) {
@@ -143,7 +144,7 @@ fun TelloraApp() {
     var screen by remember { mutableStateOf(Screen.Home) }
     BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
 
-    Surface(color = NB.Background, modifier = Modifier.fillMaxSize()) {
+    GlassBackdrop {
         AnimatedContent(targetState = screen, label = "screen") { current ->
             Column(
                 modifier = Modifier
