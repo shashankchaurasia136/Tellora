@@ -72,6 +72,7 @@ struct ContentView: View {
                     SettingsView()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { GlassBackdrop() }
         }
         .frame(minWidth: 850, minHeight: 580)
