@@ -49,7 +49,7 @@ struct CallBridgeView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                .glassCard(cornerRadius: 10, tint: .orange)
             }
         }
     }
@@ -85,7 +85,7 @@ struct CallBridgeView: View {
                 }
             }
             .padding(18)
-            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+            .glassCard(cornerRadius: 14)
         } else {
             HStack(spacing: 12) {
                 Image(systemName: connection.state.isConnected ? "phone" : "iphone.slash")
@@ -96,7 +96,7 @@ struct CallBridgeView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+            .glassCard(cornerRadius: 14)
         }
     }
 
@@ -112,7 +112,7 @@ struct CallBridgeView: View {
                     }
                 }
                 .padding(.vertical, 4)
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+                .glassCard(cornerRadius: 14)
             }
         }
     }

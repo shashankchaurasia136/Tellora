@@ -37,7 +37,7 @@ struct FileTransferView: View {
                             }
                         }
                         .padding(.vertical, 4)
-                        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+                        .glassCard(cornerRadius: 14)
                     }
                 }
             }

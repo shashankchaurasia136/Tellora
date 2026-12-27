@@ -154,7 +154,7 @@ private struct PhoneCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 16))
+        .glassCard(cornerRadius: 16)
     }
 
     private var phonePlaceholder: String {
@@ -217,7 +217,7 @@ private struct PhoneAppUpdateBanner: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+            .glassCard(cornerRadius: 14)
         }
     }
 
@@ -268,14 +268,14 @@ private struct PhoneAppUpdateBanner: View {
         switch updater.phase {
         case .idle:
             Button("Update Phone App") { updater.start() }
-                .buttonStyle(.borderedProminent)
+                .prominentActionStyle()
         case .sending:
             Button("Cancel") { updater.dismiss() }
         case .failed:
             HStack(spacing: 8) {
                 if connection.state.isConnected && updater.phoneIsOutdated {
                     Button("Try Again") { updater.dismiss(); updater.start() }
-                        .buttonStyle(.borderedProminent)
+                        .prominentActionStyle()
                 }
                 Button("Hide") { updater.dismiss() }
             }
@@ -299,7 +299,7 @@ struct MirrorButton: View {
             Label("Mirror Screen", systemImage: "rectangle.on.rectangle")
         }
         .controlSize(.small)
-        .buttonStyle(.bordered)
+        .actionStyle()
         .help("Show the phone's screen in a window")
     }
 }
@@ -317,7 +317,7 @@ struct RingButton: View {
         }
         .controlSize(.small)
         .tint(connection.phoneRinging ? .red : nil)
-        .buttonStyle(.bordered)
+        .actionStyle()
         .help("Plays a loud sound on the phone, even on silent")
     }
 }
@@ -400,7 +400,7 @@ private struct Tile: View {
             }
             .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
             .padding(16)
-            .background(.quaternary.opacity(hovering ? 0.6 : 0.4), in: RoundedRectangle(cornerRadius: 14))
+            .glassCard(cornerRadius: 14, highlighted: hovering)
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)

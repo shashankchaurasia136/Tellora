@@ -92,7 +92,7 @@ struct PairingSheet: View {
                 .multilineTextAlignment(.center)
             Button("Done") { dismiss() }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .prominentActionStyle()
         }
     }
 
@@ -103,7 +103,7 @@ struct PairingSheet: View {
             HStack {
                 Button("Cancel") { dismiss() }
                 Button("New Code", action: makeOffer)
-                    .buttonStyle(.borderedProminent)
+                    .prominentActionStyle()
             }
         }
     }

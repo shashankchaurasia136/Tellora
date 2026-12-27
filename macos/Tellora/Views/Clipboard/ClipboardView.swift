@@ -47,7 +47,7 @@ struct ClipboardView: View {
                     .disabled(!connection.state.isConnected)
                 }
                 .padding(18)
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+                .glassCard(cornerRadius: 14)
 
                 if !clipboard.history.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
@@ -64,7 +64,7 @@ struct ClipboardView: View {
                             }
                         }
                         .padding(.vertical, 4)
-                        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+                        .glassCard(cornerRadius: 14)
                     }
                 }
             }

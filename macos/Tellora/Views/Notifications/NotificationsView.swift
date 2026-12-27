@@ -161,7 +161,7 @@ private struct NotificationCard: View {
                         .focused($replyFocused)
                         .onSubmit(sendReply)
                     Button("Send", action: sendReply)
-                        .buttonStyle(.borderedProminent)
+                        .prominentActionStyle()
                         .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Button("Cancel") { replying = false; replyText = "" }
                 }
@@ -169,7 +169,7 @@ private struct NotificationCard: View {
             }
         }
         .padding(14)
-        .background(.quaternary.opacity(hovering ? 0.55 : 0.4), in: RoundedRectangle(cornerRadius: 12))
+        .glassCard(cornerRadius: 12, highlighted: hovering)
         .onHover { hovering = $0 }
         .contextMenu {
             if let code {
@@ -287,7 +287,7 @@ private struct SensitiveCodesHint: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+        .glassCard(cornerRadius: 12, tint: .orange)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.orange.opacity(0.35)))
     }
 }

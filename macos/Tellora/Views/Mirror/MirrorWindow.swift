@@ -164,7 +164,7 @@ struct MirrorWindow: View {
 
     private var startButton: some View {
         Button("Start Mirroring") { mirror.start(mode: remote.helperReady ? mirror.mode : .phone) }
-            .buttonStyle(.borderedProminent)
+            .prominentActionStyle()
             .disabled(!connection.state.isConnected)
     }
 }
@@ -246,7 +246,7 @@ struct RemoteControlPanel: View {
             Label("Start Remote Control", systemImage: "cursorarrow.click.2")
         }
         .controlSize(compact ? .small : .regular)
-        .buttonStyle(.bordered)
+        .actionStyle()
         .help("Control the phone from this Mac, with no screen-sharing prompt. Needs the phone on USB once.")
         .disabled(!connection.state.isConnected || remote.isBusy)
     }

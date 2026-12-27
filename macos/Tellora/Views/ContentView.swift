@@ -54,22 +54,25 @@ struct ContentView: View {
                 openWindow(id: "mirror")
             }
         } detail: {
-            switch selection ?? .overview {
-            case .overview:
-                OverviewView(navigate: { selection = $0 })
-            case .notifications:
-                NotificationsView()
-            case .calls:
-                CallBridgeView()
-            case .devices:
-                DevicesView()
-            case .clipboard:
-                ClipboardView()
-            case .files:
-                FileTransferView()
-            case .settings:
-                SettingsView()
+            Group {
+                switch selection ?? .overview {
+                case .overview:
+                    OverviewView(navigate: { selection = $0 })
+                case .notifications:
+                    NotificationsView()
+                case .calls:
+                    CallBridgeView()
+                case .devices:
+                    DevicesView()
+                case .clipboard:
+                    ClipboardView()
+                case .files:
+                    FileTransferView()
+                case .settings:
+                    SettingsView()
+                }
             }
+            .background { GlassBackdrop() }
         }
         .frame(minWidth: 850, minHeight: 580)
         .onChange(of: connection.calls.showCallBridgeRequest) { selection = .calls }
@@ -96,6 +99,6 @@ struct SidebarConnectionBadge: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        .glassCard(cornerRadius: 10)
     }
 }

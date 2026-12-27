@@ -23,7 +23,7 @@ struct DevicesView: View {
                     } label: {
                         Label("Pair Phone", systemImage: "qrcode")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .prominentActionStyle()
                 }
 
                 if pairing.devices.isEmpty {
@@ -106,7 +106,7 @@ private struct PairedDeviceRow: View {
                 .buttonStyle(.borderless)
         }
         .padding()
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+        .glassCard(cornerRadius: 14)
     }
 
     private var details: String {
