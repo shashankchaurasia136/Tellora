@@ -7,7 +7,13 @@ import java.time.format.DateTimeFormatter
 
 /** Facts about this computer and where Tellora keeps its files. */
 object Platform {
-    const val APP_VERSION = "2.0.0"
+    /** This app's version, from build.gradle.kts (copied into version.txt when it's built). */
+    val APP_VERSION: String by lazy {
+        Platform::class.java.getResourceAsStream("/version.txt")
+            ?.use { it.readBytes().decodeToString().trim() }
+            ?.takeIf { it.isNotEmpty() && !it.startsWith("$") }
+            ?: "dev"
+    }
 
     val isWindows: Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 

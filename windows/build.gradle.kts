@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.tellora"
-version = "2.0.2"
+version = "2.0.3"
 
 // The Windows build is cross-built on a Mac. Compose's desktop artifacts carry
 // the Skiko natives for every OS; `-Pnb.target=windows-x64` keeps only the
@@ -47,6 +47,14 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
 }
 
+// The app reads its version from version.txt (Platform.APP_VERSION), so it
+// always matches this file.
+tasks.processResources {
+    val appVersion = project.version.toString()
+    inputs.property("appVersion", appVersion)
+    filesMatching("version.txt") { expand("version" to appVersion) }
+}
+
 compose.desktop {
     application {
         mainClass = "com.tellora.windows.MainKt"
@@ -62,6 +70,8 @@ tasks.withType<JavaExec>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    // PlatformTest checks the app reports this version.
+    systemProperty("tellora.expectedVersion", project.version.toString())
     testLogging {
         events("passed", "failed", "skipped")
         showStandardStreams = false

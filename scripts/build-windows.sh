@@ -5,7 +5,7 @@
 #     Tellora/Tellora.ico      app icon (Start Menu / Send To shortcuts)
 #     Tellora/app/Tellora.jar  the app, with the Windows x64 Compose/Skiko natives
 #     Tellora/runtime/         Temurin JRE 21 for Windows x64
-# Needs: JDK 21 (for Gradle), curl, unzip, zip, sips, python3. The JRE is
+# Needs: JDK 21 (for Gradle), curl, unzip, zip, python3. The JRE is
 # downloaded once from Adoptium, checked against its published SHA-256, and
 # cached in windows/build/cache/.
 set -euo pipefail
@@ -109,31 +109,9 @@ rm -rf "$UNPACK"
 printf '@echo off\r\nrem Tellora for Windows %s\r\nstart "" "%%~dp0runtime\\bin\\javaw.exe" -jar "%%~dp0app\\Tellora.jar" %%*\r\n' \
   "$VERSION" > "$APP/Tellora.cmd"
 
-# ── 4. Icon: multi-size .ico from the Mac app icon ──────────────────────────
+# ── 4. Icon for the shortcuts (made by scripts/make-icons.py) ──────────────
 echo "→ Icon"
-ICONSET="$ROOT/macos/Tellora/Assets.xcassets/AppIcon.appiconset"
-ICONWORK="$STAGE/.icon"
-mkdir -p "$ICONWORK"
-for size in 16 24 32 48 64 128 256; do
-  sips -s format png -z "$size" "$size" "$ICONSET/icon_512x512.png" --out "$ICONWORK/$size.png" >/dev/null
-done
-# ICO with PNG-compressed entries (Windows Vista and later).
-python3 -I - "$ICONWORK" "$APP/Tellora.ico" <<'PY'
-import os, struct, sys
-src, out = sys.argv[1], sys.argv[2]
-sizes = [16, 24, 32, 48, 64, 128, 256]
-images = [open(os.path.join(src, f"{s}.png"), "rb").read() for s in sizes]
-header = struct.pack("<HHH", 0, 1, len(images))
-offset = 6 + 16 * len(images)
-entries, data = b"", b""
-for size, png in zip(sizes, images):
-    dim = 0 if size >= 256 else size          # 0 means 256
-    entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(png), offset + len(data))
-    data += png
-with open(out, "wb") as f:
-    f.write(header + entries + data)
-PY
-rm -rf "$ICONWORK"
+cp "$WIN/packaging/Tellora.ico" "$APP/Tellora.ico"
 
 # ── 5. Zip ──────────────────────────────────────────────────────────────────
 echo "→ Zip"

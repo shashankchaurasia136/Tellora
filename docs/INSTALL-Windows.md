@@ -12,8 +12,10 @@ phone's hotspot. Nothing goes through the internet or a cloud service.
 - Both on the **same Wi-Fi**, or the PC joined to the **phone's hotspot**
 
 You should have two files:
-- `Tellora-2.0.0-Windows.zip` for the PC
-- `Tellora-2.0.0-Android.apk` for the phone
+- `Tellora-<version>-Windows.zip` for the PC
+- `Tellora-<version>-Android.apk` for the phone
+
+Both are on the [latest release](https://github.com/shashankchaurasia136/Tellora/releases/latest).
 
 ---
 
@@ -44,7 +46,7 @@ Files you received before stay in *Downloads\NotifyBridge*; new ones go to
 
 ## 1. Install on the PC
 
-1. **Unblock the zip first.** Right-click `Tellora-2.0.0-Windows.zip` →
+1. **Unblock the zip first.** Right-click `Tellora-<version>-Windows.zip` →
    **Properties**. At the bottom of the **General** tab, tick **Unblock**, then
    click **OK**. (If there's no Unblock box, it's already fine.)
 
@@ -92,7 +94,7 @@ Tellora:
 
 ## 2. Install on the phone
 
-1. Copy `Tellora-2.0.0-Android.apk` to the phone (send it to yourself on
+1. Copy `Tellora-<version>-Android.apk` to the phone (send it to yourself on
    WhatsApp or Telegram, use Google Drive, or plug in a USB cable), then tap it.
 2. Android asks you to allow installing from this source (for example
    "Allow from Chrome"). Turn it on and tap **Install**.

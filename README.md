@@ -20,7 +20,7 @@ between, and everything between the two devices is encrypted.
 |---|---|---|
 | Mac | 2.1.16 | Swift, SwiftUI |
 | Android | 2.1.15 | Kotlin, Jetpack Compose |
-| Windows | 2.0.2 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
+| Windows | 2.0.3 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
 
 ## Features
 
@@ -150,6 +150,7 @@ over the old app. Back the keystore up.
 
 | Date (2026) | Versions | What changed |
 |---|---|---|
+| 28 Dec | Windows 2.0.3 | New icon, the same as the Mac and phone apps; Settings and the phone see the PC app's real version |
 | 27 Dec | Phone 2.1.15, Mac 2.1.14 – 2.1.16 | Liquid Glass look: glass cards and buttons on the Mac (macOS 26 and newer), frosted glass cards on the phone. Mac 2.1.16 fixes a box showing behind empty pages |
 | 26 Dec | Mac 2.1.13 | Explains how to fix one-time codes that Android 15 and newer hide ("Sensitive notification content hidden") |
 | 25 Dec | Phone 2.1.13 – 2.1.14, Mac 2.1.11 – 2.1.12 | New app icon, the same as the website's logo; new website design; fixed the app closing when you open the pairing scanner |
@@ -169,7 +170,7 @@ Every change is in the commit history.
 - Copying on the phone takes one tap (**Send to computer**), unless you do the
   one-time setup in [docs/INSTALL.md](docs/INSTALL.md): Android only lets the
   app on screen read the clipboard.
-- The Windows app (2.0.2) has notifications, calls, clipboard text, file
+- The Windows app (2.0.3) has notifications, calls, clipboard text, file
   transfer, find my phone and battery status. It has no screen mirroring,
   remote control or the features added since.
 

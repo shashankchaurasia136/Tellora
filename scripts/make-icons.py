@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Makes the Mac and Android app icons from the website's logo, so every place
-Tellora shows its icon looks the same.
+Makes the Mac, Android and Windows app icons from the website's logo, so
+every place Tellora shows its icon looks the same.
 
   Source   web/design/icon.svg     (the logo: a mint phone and a yellow Mac)
            web/design/favicon.svg  (a simpler version for 16 and 32 px)
@@ -9,6 +9,10 @@ Tellora shows its icon looks the same.
   macOS    macos/Tellora/Assets.xcassets/AppIcon.appiconset/icon_*.png
   Android  res/drawable/ic_launcher_{background,foreground}.xml (adaptive
            icon vectors) and res/mipmap-*/ic_launcher[_round].webp
+
+  Windows  windows/src/main/resources/icon.png (window, toasts) and tray.png
+           (notification area), and windows/packaging/Tellora.ico (Start Menu
+           and Desktop shortcuts)
 
 The PNGs are drawn by headless Google Chrome, which renders the SVGs exactly
 as the website does. The Android vectors repeat the artwork of icon.svg
@@ -196,7 +200,51 @@ def make_android_vectors() -> None:
     print("  android vectors")
 
 
+# ── Windows ──────────────────────────────────────────────────────────────────
+# Windows icons fill their square (no Apple-style inset). The small sizes use
+# the simpler favicon, like the Mac's 16 and 32 px icons.
+
+ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
+
+
+def windows_icon(px: int, out: Path) -> None:
+    if px <= 32:
+        render(img(FAVICON_SVG, 0, 0, px), px, out)
+    else:
+        render(img(ICON_SVG, px * 0.04, px * 0.04, px * 0.92), px, out)
+
+
+def write_ico(pngs: list[tuple[int, bytes]], out: Path) -> None:
+    """An .ico with PNG-compressed entries (Windows Vista and later)."""
+    import struct
+    header = struct.pack("<HHH", 0, 1, len(pngs))
+    offset = 6 + 16 * len(pngs)
+    entries, data = b"", b""
+    for size, png in pngs:
+        dim = 0 if size >= 256 else size  # 0 means 256
+        entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(png), offset + len(data))
+        data += png
+    out.write_bytes(header + entries + data)
+
+
+def make_windows() -> None:
+    resources = ROOT / "windows/src/main/resources"
+    windows_icon(256, resources / "icon.png")
+    windows_icon(32, resources / "tray.png")
+    packaging = ROOT / "windows/packaging"
+    packaging.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        pngs = []
+        for px in ICO_SIZES:
+            png = Path(tmp) / f"{px}.png"
+            windows_icon(px, png)
+            pngs.append((px, png.read_bytes()))
+        write_ico(pngs, packaging / "Tellora.ico")
+    print("  windows icon.png, tray.png, Tellora.ico")
+
+
 if __name__ == "__main__":
     make_mac()
     make_android_bitmaps()
     make_android_vectors()
+    make_windows()
