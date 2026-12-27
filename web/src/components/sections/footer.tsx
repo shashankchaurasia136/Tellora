@@ -71,7 +71,7 @@ export function Footer() {
       <div className="tone-grape relative">
         <Container className="flex flex-col gap-2 py-6 md:flex-row md:justify-between">
           <p>
-            © 2026 Tellora. Built with care. Released under the MIT license.
+            © 2026 Tellora. Built with care. Released under the GPL-3.0 license.
           </p>
           <p className="tabular-nums">
             macOS {mac.version} · Android {android.version}

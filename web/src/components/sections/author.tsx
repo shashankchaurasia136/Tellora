@@ -97,7 +97,7 @@ export function Author() {
         <div>
           <SectionHeading id="author" lines={["Meet the", "maker."]}>
             {author.name} makes {site.name} for Mac, Android and Windows. It's
-            open source under the MIT license, so you can read every line.
+            open source under the GPL-3.0 license, so you can read every line.
           </SectionHeading>
           <Reveal delay={0.2} className="mt-8 flex flex-wrap gap-3">
             <LinkButton href={author.github} target="_blank" rel="noreferrer">

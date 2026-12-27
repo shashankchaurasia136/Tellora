@@ -183,5 +183,17 @@ phone-side technique from [scrcpy](https://github.com/Genymobile/scrcpy)
 
 ## License
 
-Tellora is released under the [MIT License](LICENSE). The third-party parts
-above keep their own licenses.
+Copyright (C) 2026 Shashank Chaurasia.
+
+Tellora is free software, released under the [GNU General Public License v3.0](LICENSE).
+You can use, study, change and share it. If you share a changed version, you
+must release its full source code under the same license and keep this notice.
+The third-party parts above keep their own licenses.
+
+Versions released before 27 December 2026 were under the MIT License.
+
+### Name and logo
+
+The name "Tellora" and the Tellora icon are not covered by the license. If you
+publish your own version, give it a different name and icon, so nobody mistakes
+it for the official app.
