@@ -18,7 +18,7 @@ between, and everything between the two devices is encrypted.
 
 | App | Version | Built with |
 |---|---|---|
-| Mac | 2.1.13 | Swift, SwiftUI |
+| Mac | 2.1.14 | Swift, SwiftUI |
 | Android | 2.1.14 | Kotlin, Jetpack Compose |
 | Windows | 2.0.2 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
 
@@ -150,6 +150,7 @@ over the old app. Back the keystore up.
 
 | Date (2026) | Versions | What changed |
 |---|---|---|
+| 27 Dec | Mac 2.1.14 | Liquid Glass look on macOS 26 and newer: glass cards and buttons |
 | 26 Dec | Mac 2.1.13 | Explains how to fix one-time codes that Android 15 and newer hide ("Sensitive notification content hidden") |
 | 25 Dec | Phone 2.1.13 – 2.1.14, Mac 2.1.11 – 2.1.12 | New app icon, the same as the website's logo; new website design; fixed the app closing when you open the pairing scanner |
 | 23 Dec | Phone 2.1.11 – 2.1.12, Mac 2.1.10 | Update the phone app from the Mac; Copy Code for one-time codes; the pairing kept out of backups |
