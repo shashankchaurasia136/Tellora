@@ -472,6 +472,12 @@ class EndToEndTest {
         assertEquals("135790", clipboard.text)
         assertFalse(phone.receivesWithin(ClipboardMessage.UPDATE, 1_500))
 
+        // So does the command from the hint about codes Android hides.
+        val command = "adb shell appops set com.tellora.android RECEIVE_SENSITIVE_NOTIFICATIONS allow"
+        core.clipboard.copyCommand(command).join()
+        assertEquals(command, clipboard.text)
+        assertFalse(phone.receivesWithin(ClipboardMessage.UPDATE, 1_500))
+
         // The next copy syncs as usual.
         clipboard.text = "after the code"
         assertEquals("after the code", phone.expect(ClipboardMessage.UPDATE, 3_000).decode<ClipboardUpdatePayload>().text)

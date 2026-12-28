@@ -4,7 +4,9 @@ import com.tellora.windows.core.OneTimeCode
 import com.tellora.windows.core.PhoneNotification
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Copy Code's code finder. Every expected answer is what the Mac app's
@@ -122,5 +124,16 @@ class OneTimeCodeTest {
         assertEquals("482913", chat.copy(latestMessage = "Your OTP is 482913").oneTimeCode)
         assertEquals("482913", PhoneNotification("k", title = "VK-MYBANK",
             text = "482913 is your OTP for login. Do not share it with anyone.").oneTimeCode)
+    }
+
+    @Test
+    fun textAndroidHid() {
+        // Android 15 and newer put this in place of a code's text; the Notifications screen then explains the fix.
+        val hidden = PhoneNotification("k", title = "VK-MYBANK", text = "Sensitive notification content hidden")
+        assertTrue(hidden.isRedacted)
+        assertNull(hidden.oneTimeCode)
+        assertTrue(PhoneNotification("k", title = "Alex", text = "hi",
+            latestMessage = "sensitive notification content hidden").isRedacted)
+        assertFalse(PhoneNotification("k", title = "VK-MYBANK", text = "482913 is your OTP").isRedacted)
     }
 }

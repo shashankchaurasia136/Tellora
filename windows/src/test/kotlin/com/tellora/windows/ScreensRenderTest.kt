@@ -65,11 +65,14 @@ class ScreensRenderTest {
                 PhoneNotification("k2", "com.google.android.gm", "Gmail", "Your order shipped", "Arriving Thursday.", System.currentTimeMillis() - 3_600_000),
                 PhoneNotification("k3", "com.google.android.apps.messaging", "Messages", "VK-MYBANK",
                     "482913 is your OTP for login. Do not share it with anyone.", System.currentTimeMillis() - 30_000),
+                // Hidden by Android 15: the screen shows how to allow it.
+                PhoneNotification("k4", "com.google.android.apps.messaging", "Messages", "AX-PAYAPP",
+                    PhoneNotification.REDACTED_TEXT, System.currentTimeMillis() - 10_000),
             ))))
             phone.send(CallMessage.STATE, MessageCodec.toJson(PhoneCall("c1", PhoneCall.Direction.INCOMING, "+91 98765 43210", "Alex",
                 state = PhoneCall.State.ENDED, endedReason = PhoneCall.EndedReason.MISSED)))
             phone.send(ClipboardMessage.UPDATE, MessageCodec.toJson(ClipboardUpdatePayload("A note from the phone")))
-            eventually("state arrived") { core.notifications.items.value.size == 3 && core.calls.history.value.isNotEmpty() }
+            eventually("state arrived") { core.notifications.items.value.size == 4 && core.calls.history.value.isNotEmpty() }
 
             val app = AppState(core, startVisible = true)
             val out = File("build/screens").apply { mkdirs() }

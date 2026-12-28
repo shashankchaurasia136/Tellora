@@ -32,6 +32,8 @@ data class PrefsData(
     val shortcutsCreated: Boolean = false,
     /** The install folder whose Mark of the Web was removed (Windows); null = not yet. */
     val unblockedPath: String? = null,
+    /** "Don't show again" was clicked on the hint about codes Android hides. */
+    val sensitiveCodesHintDismissed: Boolean = false,
 )
 
 /** A phone this PC has paired with. Its key lives in the [SecretStore]. */

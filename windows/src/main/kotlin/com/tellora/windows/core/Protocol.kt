@@ -215,6 +215,18 @@ data class PhoneNotification(
     val buttonActions: List<Action> get() = actions.filter { !it.reply }
     /** A one-time code (OTP) in the newest message, for "Copy Code". */
     val oneTimeCode: String? get() = OneTimeCode.find(title, latestMessage ?: text)
+    /**
+     * True if Android hid the text from Tellora (Android 15 and newer do this
+     * to notifications they think hold a one-time code). As on the Mac; the
+     * Notifications screen then explains how to allow it.
+     */
+    val isRedacted: Boolean
+        get() = listOf(text, latestMessage.orEmpty()).any { it.contains(REDACTED_TEXT, ignoreCase = true) }
+
+    companion object {
+        /** What Android puts in place of the text it hides. */
+        const val REDACTED_TEXT = "Sensitive notification content hidden"
+    }
 }
 
 object NotificationMessage {

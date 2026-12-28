@@ -148,6 +148,7 @@ class NotificationService(
 
     fun setBannersEnabled(enabled: Boolean) = prefs.update { it.copy(bannersEnabled = enabled) }
     fun setBatteryAlerts(enabled: Boolean) = prefs.update { it.copy(batteryAlerts = enabled) }
+    fun hideSensitiveCodesHint() = prefs.update { it.copy(sensitiveCodesHintDismissed = true) }
 
     /** Records app names so they can be muted later, even with no notification showing. */
     private fun remember(notifications: List<PhoneNotification>) {

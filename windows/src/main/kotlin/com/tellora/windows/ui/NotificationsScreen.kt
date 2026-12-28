@@ -1,8 +1,10 @@
 package com.tellora.windows.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PhonelinkErase
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,6 +67,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -121,6 +125,14 @@ fun NotificationsScreen(app: AppState) {
                             Spacer(Modifier.width(6.dp))
                             Secondary("Phone disconnected. Showing the last notifications it sent.")
                         }
+                    }
+                }
+                if (!prefs.sensitiveCodesHintDismissed && items.any { it.isRedacted }) {
+                    item(key = "sensitive-codes-hint") {
+                        SensitiveCodesHint(
+                            onCopy = { core.clipboard.copyCommand(SENSITIVE_CODES_COMMAND) },
+                            onDismiss = { service.hideSensitiveCodesHint() },
+                        )
                     }
                 }
                 items(items, key = { it.key }) { n ->
@@ -263,6 +275,69 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
                     }
                 }
             }
+        }
+    }
+}
+
+private const val SENSITIVE_CODES_COMMAND = "adb shell appops set com.tellora.android RECEIVE_SENSITIVE_NOTIFICATIONS allow"
+
+/**
+ * Shown when Android hides a notification's text ("Sensitive notification
+ * content hidden"). Android 15 and newer hide one-time codes from apps that
+ * read notifications; an app op, set once over USB, lets Tellora see them.
+ * The Mac shows the same hint, with its own steps.
+ */
+@Composable
+private fun SensitiveCodesHint(onCopy: () -> Unit, onDismiss: () -> Unit) {
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2_000)
+            copied = false
+        }
+    }
+
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = NbColors.orange.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, NbColors.orange.copy(alpha = 0.35f)),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(20.dp), tint = NbColors.orange)
+                Spacer(Modifier.width(8.dp))
+                Text("Your phone is hiding one-time codes from Tellora", Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = onDismiss) { Text("Don't show again") }
+            }
+            Secondary("Android 15 and newer hide codes from apps that read notifications, so Copy Code can't see them. " +
+                "To allow Tellora once: turn on USB debugging on the phone, connect it to this PC with a cable " +
+                "(tap Allow if the phone asks), run this command, then restart the phone.")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectionContainer(Modifier.weight(1f, fill = false)) {
+                    Text(
+                        SENSITIVE_CODES_COMMAND,
+                        Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+                OutlinedButton(onClick = { onCopy(); copied = true }) {
+                    Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    // Both labels take up room, so the button keeps its width.
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Copy", Modifier.alpha(if (copied) 0f else 1f))
+                        Text("Copied", Modifier.alpha(if (copied) 1f else 0f))
+                    }
+                }
+            }
+            Secondary("The command needs Google's SDK Platform-Tools for Windows: download and unzip it, open its " +
+                "platform-tools folder, type cmd in Explorer's address bar and press Enter, then paste the command. " +
+                "You only do this once; updates keep it. Afterwards you can turn USB debugging off.", small = true)
         }
     }
 }

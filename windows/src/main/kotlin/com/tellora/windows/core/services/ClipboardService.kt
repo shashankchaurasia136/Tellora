@@ -75,7 +75,7 @@ class ClipboardService(
     private var lastSeen: String? = null
     /** The last text that crossed in either direction, to avoid echoes. */
     private var lastSynced: String? = null
-    /** A one-time code put on the clipboard by [copyCode]: it stays on the PC. */
+    /** Text put on the clipboard by [copyCode] or [copyCommand]: it stays on the PC. */
     private var keptOnPc: String? = null
     private var pollJob: Job? = null
 
@@ -203,10 +203,15 @@ class ClipboardService(
      * without sending it back to the phone (the Mac marks it concealed for
      * the same reason). Whatever is copied next syncs as usual.
      */
-    fun copyCode(code: String) = scope.launch(dispatcher) {
-        keptOnPc = code   // before the write, so no poll can send it first
-        if (withContext(Dispatchers.IO) { write(code) }) Log.i(TAG, "Copied a one-time code")
-        else Log.w(TAG, "Couldn't copy the code: the clipboard stayed busy")
+    fun copyCode(code: String) = copyOnPc(code, "a one-time code")
+
+    /** Puts a command for Command Prompt on the clipboard; the phone has no use for it. */
+    fun copyCommand(command: String) = copyOnPc(command, "a command")
+
+    private fun copyOnPc(text: String, what: String) = scope.launch(dispatcher) {
+        keptOnPc = text   // before the write, so no poll can send it first
+        if (withContext(Dispatchers.IO) { write(text) }) Log.i(TAG, "Copied $what")
+        else Log.w(TAG, "Couldn't copy $what: the clipboard stayed busy")
     }
 
     /**

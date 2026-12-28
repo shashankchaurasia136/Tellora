@@ -148,9 +148,11 @@ Two optional one-time steps over USB are in [INSTALL.md](INSTALL.md):
 "Optional: automatic phone → Mac clipboard" makes phone → PC clipboard
 automatic, and "Optional: Copy Code on Android 15 and newer" lets Tellora see
 one-time codes, which Android 15 and newer hide ("Sensitive notification
-content hidden"). Both work the same with a PC: install Google's
+content hidden"; the **Notifications** screen then shows the command, with a
+**Copy** button). Both work the same with a PC: install Google's
 **SDK Platform-Tools for Windows**, and run the `adb` commands in Command
-Prompt from that folder.
+Prompt from that folder (open the folder, type `cmd` in Explorer's address
+bar and press Enter).
 
 ## If something doesn't work
 
