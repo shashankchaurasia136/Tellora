@@ -24,7 +24,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PhonelinkErase
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tellora.windows.core.PhoneNotification
+import kotlinx.coroutines.delay
 
 @Composable
 fun NotificationsScreen(app: AppState) {
@@ -149,6 +152,19 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
     val interaction = remember { MutableInteractionSource() }
     val hovering by interaction.collectIsHoveredAsState()
     val focus = remember { FocusRequester() }
+    val code = remember(notification) { notification.oneTimeCode }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2_000)
+            copied = false
+        }
+    }
+
+    fun copy(code: String) {
+        app.core.clipboard.copyCode(code)
+        copied = true
+    }
 
     fun sendReply() {
         service.reply(replyText, notification)
@@ -158,6 +174,7 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
 
     ContextMenuArea(items = {
         buildList {
+            if (code != null) add(ContextMenuItem("Copy Code $code") { copy(code) })
             add(ContextMenuItem("Mute ${notification.appName} on the PC") { service.setMuted(notification.packageName, true) })
             if (notification.clearable && interactive) add(ContextMenuItem("Dismiss on Phone") { service.dismiss(notification) })
         }
@@ -193,17 +210,32 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
                     }
                 }
 
-                if (interactive && notification.actions.isNotEmpty()) {
+                // Copy Code works offline (the code is in the text); the phone's
+                // own actions need the phone connected.
+                if (code != null || (interactive && notification.actions.isNotEmpty())) {
                     Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (notification.replyAction != null && !replying) {
-                            OutlinedButton(onClick = { replying = true }) {
-                                Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(16.dp))
+                        if (code != null) {
+                            OutlinedButton(onClick = { copy(code) }) {
+                                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Reply")
+                                // Both labels take up room, so the button keeps its width.
+                                Box {
+                                    Text("Copy $code", Modifier.alpha(if (copied) 0f else 1f))
+                                    if (copied) Text("Copied")
+                                }
                             }
                         }
-                        for (action in notification.buttonActions) {
-                            OutlinedButton(onClick = { service.perform(action, notification) }) { Text(action.title) }
+                        if (interactive) {
+                            if (notification.replyAction != null && !replying) {
+                                OutlinedButton(onClick = { replying = true }) {
+                                    Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Reply")
+                                }
+                            }
+                            for (action in notification.buttonActions) {
+                                OutlinedButton(onClick = { service.perform(action, notification) }) { Text(action.title) }
+                            }
                         }
                     }
                 }

@@ -11,6 +11,7 @@ import com.tellora.windows.core.MessageCodec
 import com.tellora.windows.core.PhoneLink
 import com.tellora.windows.core.Prefs
 import com.tellora.windows.core.newId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +75,8 @@ class ClipboardService(
     private var lastSeen: String? = null
     /** The last text that crossed in either direction, to avoid echoes. */
     private var lastSynced: String? = null
+    /** A one-time code put on the clipboard by [copyCode]: it stays on the PC. */
+    private var keptOnPc: String? = null
     private var pollJob: Job? = null
 
     // MARK: - Lifecycle
@@ -102,6 +105,8 @@ class ClipboardService(
         val text = read()
         if (text == null || text == lastSeen) return
         lastSeen = text
+        if (text == keptOnPc) return
+        keptOnPc = null
         if (!prefs.value.clipboardAutoSend) return
         sendText(text, manual = false)
     }
@@ -192,6 +197,35 @@ class ClipboardService(
     }
 
     // MARK: - History
+
+    /**
+     * Puts a one-time code from a phone notification on the PC's clipboard,
+     * without sending it back to the phone (the Mac marks it concealed for
+     * the same reason). Whatever is copied next syncs as usual.
+     */
+    fun copyCode(code: String) = scope.launch(dispatcher) {
+        keptOnPc = code   // before the write, so no poll can send it first
+        if (withContext(Dispatchers.IO) { write(code) }) Log.i(TAG, "Copied a one-time code")
+        else Log.w(TAG, "Couldn't copy the code: the clipboard stayed busy")
+    }
+
+    /**
+     * Writes [text], trying again for a moment if another app has the
+     * clipboard open (Windows then refuses the write; it never waits).
+     */
+    private suspend fun write(text: String): Boolean {
+        repeat(3) { attempt ->
+            try {
+                clipboard.writeText(text)
+                return true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt < 2) delay(100)
+            }
+        }
+        return false
+    }
 
     /** Copies an earlier item back onto the PC's clipboard (it'll sync as usual). */
     fun copyAgain(entry: Entry) = scope.launch(dispatcher) {

@@ -136,6 +136,7 @@ address**, choose the one for your Wi-Fi or the phone's hotspot, then
 | | How |
 |---|---|
 | **Notifications** | Appear as Windows notifications. Reply or dismiss on the **Notifications** screen. |
+| **Login codes (OTP)** | When a notification has a one-time code, its card on the **Notifications** screen gets **Copy** with the code (also in its right-click menu): click it, then paste (Ctrl+V) on the website. |
 | **Calls** | A panel appears at the bottom right of the screen: **Answer** or **Decline**. The audio stays on the phone (use its speaker or earbuds). |
 | **Clipboard** | Copy on the PC, paste on the phone. Automatic. From the phone: select text → **Send to computer** (or Share → Send to computer). |
 | **Files** | PC → phone: drag files onto the Tellora window, click **Send Files…** on **File Transfer**, or in Explorer right-click files → **Send to → Tellora** (on Windows 11: **Show more options** first). Phone → PC: Share → **Send file to computer**. Files arrive in *Downloads\Tellora* on the PC and *Download/Tellora* on the phone. |
@@ -143,10 +144,12 @@ address**, choose the one for your Wi-Fi or the phone's hotspot, then
 | **Find my phone** | **Ring Phone** on the Overview, or right-click the tray icon. It rings loudly even on silent; tap **Stop** on the phone or open Tellora. |
 | **Battery** | The phone's battery and 4G/5G show on the Overview. You get a notification at 15% and when fully charged. |
 
-Phone → PC clipboard can also be made automatic with a one-time step over
-USB; see "Optional: automatic phone → Mac clipboard" in
-[INSTALL.md](INSTALL.md). It works the same with a PC: install Google's
-**SDK Platform-Tools for Windows**, and run the `adb` command in Command
+Two optional one-time steps over USB are in [INSTALL.md](INSTALL.md):
+"Optional: automatic phone → Mac clipboard" makes phone → PC clipboard
+automatic, and "Optional: Copy Code on Android 15 and newer" lets Tellora see
+one-time codes, which Android 15 and newer hide ("Sensitive notification
+content hidden"). Both work the same with a PC: install Google's
+**SDK Platform-Tools for Windows**, and run the `adb` commands in Command
 Prompt from that folder.
 
 ## If something doesn't work

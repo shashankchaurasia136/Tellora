@@ -213,6 +213,8 @@ data class PhoneNotification(
 
     val replyAction: Action? get() = actions.firstOrNull { it.reply }
     val buttonActions: List<Action> get() = actions.filter { !it.reply }
+    /** A one-time code (OTP) in the newest message, for "Copy Code". */
+    val oneTimeCode: String? get() = OneTimeCode.find(title, latestMessage ?: text)
 }
 
 object NotificationMessage {

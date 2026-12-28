@@ -84,8 +84,16 @@ class EndToEndTest {
 
     private class FakeClipboard : ClipboardAccess {
         @Volatile var text: String? = null
+        /** Writes to refuse first, as Windows does while another app has the clipboard open. */
+        @Volatile var busyWrites = 0
         override fun readText() = text
-        override fun writeText(text: String) { this.text = text }
+        override fun writeText(text: String) {
+            if (busyWrites > 0) {
+                busyWrites--
+                throw IllegalStateException("cannot open system clipboard")
+            }
+            this.text = text
+        }
     }
 
     private lateinit var dir: File
@@ -443,6 +451,30 @@ class EndToEndTest {
         core.clipboard.setAutoSend(false)
         clipboard.text = "private"
         assertFalse(phone.receivesWithin(ClipboardMessage.UPDATE, 1_500))
+    }
+
+    @Test
+    fun copyCodeStaysOnThePc() = runBlocking {
+        startCore()
+        val (phone, _) = pairedPhone()
+        // The clipboard is being watched: an ordinary copy goes to the phone.
+        clipboard.text = "copied on the PC"
+        assertEquals("copied on the PC", phone.expect(ClipboardMessage.UPDATE, 3_000).decode<ClipboardUpdatePayload>().text)
+
+        // Copy Code: on the PC's clipboard, and not sent back to the phone it came from.
+        core.clipboard.copyCode("482913").join()
+        assertEquals("482913", clipboard.text)
+        assertFalse(phone.receivesWithin(ClipboardMessage.UPDATE, 1_500))
+
+        // A busy clipboard is tried again.
+        clipboard.busyWrites = 2
+        core.clipboard.copyCode("135790").join()
+        assertEquals("135790", clipboard.text)
+        assertFalse(phone.receivesWithin(ClipboardMessage.UPDATE, 1_500))
+
+        // The next copy syncs as usual.
+        clipboard.text = "after the code"
+        assertEquals("after the code", phone.expect(ClipboardMessage.UPDATE, 3_000).decode<ClipboardUpdatePayload>().text)
     }
 
     // MARK: - Files
