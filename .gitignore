@@ -17,3 +17,5 @@ build/
 windows/build/
 windows/.gradle/
 windows/.kotlin/
+# Editors (VS Code's Java extension) compile to bin/
+windows/bin/
