@@ -21,11 +21,9 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,7 +70,7 @@ fun DevicesScreen(app: AppState) {
         "Devices",
         "Phones paired with this PC. Only paired phones can connect.",
         actions = {
-            Button(onClick = { pairing = true }) {
+            GlassProminentButton(onClick = { pairing = true }) {
                 Icon(Icons.Outlined.QrCode2, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Pair Phone")
@@ -82,7 +80,7 @@ fun DevicesScreen(app: AppState) {
         if (devices.isEmpty()) {
             EmptyState(Icons.Outlined.PhonelinkErase, "No paired phones",
                 "Pair your phone by scanning a QR code with the Tellora Android app.") {
-                OutlinedButton(onClick = { pairing = true }) { Text("Pair Phone") }
+                GlassButton(onClick = { pairing = true }) { Text("Pair Phone") }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -125,7 +123,7 @@ fun DevicesScreen(app: AppState) {
             title = { Text("Remove ${device.name}?") },
             text = { Text("The phone will disconnect and must scan a new QR code to connect again.") },
             confirmButton = {
-                Button(
+                GlassProminentButton(
                     onClick = { core.connection.forget(device.id); toRemove = null },
                     colors = ButtonDefaults.buttonColors(containerColor = NbColors.red),
                 ) { Text("Remove") }
@@ -148,7 +146,7 @@ private fun AddressOption(label: String, selected: Boolean, onSelect: () -> Unit
 private fun PairedDeviceRow(device: PairedDevice, connected: Boolean, host: String?, onRemove: () -> Unit) {
     Panel(padding = 16) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Surface(Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = LocalGlass.current.inset) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Smartphone, null) }
             }
             Spacer(Modifier.width(16.dp))
@@ -206,7 +204,7 @@ private fun PairingDialog(app: AppState, addresses: List<NetworkAddress>, onClos
         onDismissRequest = onClose,
         confirmButton = {
             when {
-                paired != null -> Button(onClick = onClose) { Text("Done") }
+                paired != null -> GlassProminentButton(onClick = onClose) { Text("Done") }
                 else -> TextButton(onClick = ::makeOffer, enabled = host != null) { Text("New Code") }
             }
         },
@@ -228,7 +226,7 @@ private fun PairingDialog(app: AppState, addresses: List<NetworkAddress>, onClos
                     current != null && !current.isExpired -> QrCodeContent(current, ::makeOffer)
                     else -> {
                         Text("The code expired.", style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = ::makeOffer) { Text("New Code") }
+                        GlassProminentButton(onClick = ::makeOffer) { Text("New Code") }
                     }
                 }
             }

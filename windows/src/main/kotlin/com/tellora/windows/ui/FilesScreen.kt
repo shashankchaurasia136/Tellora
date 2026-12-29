@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.outlined.CallReceived
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +57,7 @@ fun FilesScreen(app: AppState) {
             Text(if (state.isConnected) "Drop files here to send them to your phone" else "Connect your phone to send files",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Secondary("Or right-click files in Explorer → Send to → Tellora. From the phone: Share → Send file to computer.", small = true)
-            Button(onClick = { chooseFiles()?.let(app::sendFiles) }) { Text("Send Files…") }
+            GlassProminentButton(onClick = { chooseFiles()?.let(app::sendFiles) }) { Text("Send Files…") }
         }
 
         if (transfers.isNotEmpty()) {

@@ -27,6 +27,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,12 +55,18 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.dnd.DropTargetDropEvent
 import java.io.File
 
-private val LightColors: ColorScheme = lightColorScheme(primary = Color(0xFF0A6CD6), secondary = Color(0xFF4C5F7A))
-private val DarkColors: ColorScheme = darkColorScheme(primary = Color(0xFF7DB5FF), secondary = Color(0xFFB4C6E2))
+// The glass's base under everything, and see-through dividers.
+private val LightColors: ColorScheme = lightColorScheme(primary = Color(0xFF0A6CD6), secondary = Color(0xFF4C5F7A),
+    background = LightGlass.base, outlineVariant = LightGlass.line)
+private val DarkColors: ColorScheme = darkColorScheme(primary = Color(0xFF7DB5FF), secondary = Color(0xFFB4C6E2),
+    background = DarkGlass.base, outlineVariant = DarkGlass.line)
 
+/** Follows Windows' light or dark app mode; [dark] is there for tests. */
 @Composable
-fun TelloraTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
+fun TelloraTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalGlass provides if (dark) DarkGlass else LightGlass) {
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
+    }
 }
 
 /** The tray icon, the main window and the floating call panel. */
@@ -155,6 +162,7 @@ internal fun MainContent(app: AppState) {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().dragAndDropTarget(shouldStartDragAndDrop = { true }, target = dropTarget)) {
+            GlassBackdrop()
             Row(Modifier.fillMaxSize()) {
                 Sidebar(app)
                 VerticalDivider()
@@ -189,7 +197,7 @@ private fun Sidebar(app: AppState) {
     val core = app.core
     val notificationCount by core.notifications.items.collectAsState()
     Column(
-        Modifier.width(230.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)).padding(10.dp),
+        Modifier.width(230.dp).fillMaxHeight().background(LocalGlass.current.sidebar).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text("Tellora", Modifier.padding(start = 14.dp, top = 8.dp, bottom = 12.dp),
@@ -219,7 +227,10 @@ private fun SidebarItem(app: AppState, section: Section, badge: Int) {
         selected = app.section == section,
         onClick = { app.section = section },
         badge = if (badge > 0) ({ Badge { Text("$badge") } }) else null,
-        colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color.Transparent),
+        colors = NavigationDrawerItemDefaults.colors(
+            selectedContainerColor = LocalGlass.current.selected,
+            unselectedContainerColor = Color.Transparent,
+        ),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -229,7 +240,7 @@ private fun SidebarItem(app: AppState, section: Section, badge: Int) {
 private fun SidebarConnectionBadge(app: AppState) {
     val state by app.core.connection.state.collectAsState()
     val phone by app.core.connection.phone.collectAsState()
-    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)) {
+    GlassCard(cornerRadius = 10.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectionDot(state)

@@ -1,6 +1,5 @@
 package com.tellora.windows.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -155,9 +153,9 @@ private fun PhoneCard(app: AppState) {
     val status by core.connection.phoneStatus.collectAsState()
     val devices by core.pairing.devices.collectAsState(core.pairing.deviceList)
 
-    Panel(padding = 20) {
+    Panel(padding = 20, cornerRadius = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(Modifier.size(64.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Surface(Modifier.size(64.dp), shape = RoundedCornerShape(16.dp), color = LocalGlass.current.inset) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Smartphone, null, Modifier.size(32.dp),
                         tint = if (state.isConnected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -210,9 +208,9 @@ private fun statusLine(state: ConnectionState, model: String?, since: Long?, noD
 @Composable
 fun RingButton(app: AppState) {
     val ringing by app.core.connection.phoneRinging.collectAsState()
-    OutlinedButton(
+    GlassButton(
         onClick = { app.core.connection.ringPhone(!ringing) },
-        colors = if (ringing) ButtonDefaults.outlinedButtonColors(contentColor = NbColors.red) else ButtonDefaults.outlinedButtonColors(),
+        contentColor = if (ringing) NbColors.red else Color.Unspecified,
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
     ) {
         Icon(if (ringing) Icons.AutoMirrored.Outlined.VolumeOff else Icons.Outlined.NotificationsActive, null, Modifier.size(18.dp))
@@ -234,11 +232,7 @@ private fun Tile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovering by interaction.collectIsHoveredAsState()
-    Surface(
-        modifier = modifier.hoverable(interaction).clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (hovering) 0.8f else 0.55f),
-    ) {
+    GlassCard(modifier.hoverable(interaction), cornerRadius = 14.dp, highlighted = hovering, onClick = onClick) {
         Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, Modifier.size(18.dp), tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant)

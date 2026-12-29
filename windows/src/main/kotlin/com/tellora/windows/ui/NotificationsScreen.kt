@@ -36,15 +36,13 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,7 +90,7 @@ fun NotificationsScreen(app: AppState) {
                 Text("Notifications", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 Secondary(if (items.isEmpty()) "Your phone's notifications, on your PC." else "${items.size} on your phone")
             }
-            OutlinedButton(onClick = { choosingApps = true }) { Text("Apps") }
+            GlassButton(onClick = { choosingApps = true }) { Text("Apps") }
             FilterChip(
                 selected = prefs.bannersEnabled,
                 onClick = { service.setBannersEnabled(!prefs.bannersEnabled) },
@@ -100,8 +98,13 @@ fun NotificationsScreen(app: AppState) {
                 leadingIcon = {
                     Icon(if (prefs.bannersEnabled) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff, null, Modifier.size(18.dp))
                 },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = LocalGlass.current.button,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                ),
+                border = BorderStroke(1.dp, LocalGlass.current.buttonEdge),
             )
-            OutlinedButton(
+            GlassButton(
                 onClick = { service.dismissAll() },
                 enabled = state.isConnected && items.any { it.clearable },
             ) { Text("Clear All") }
@@ -191,11 +194,7 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
             if (notification.clearable && interactive) add(ContextMenuItem("Dismiss on Phone") { service.dismiss(notification) })
         }
     }) {
-        Surface(
-            Modifier.fillMaxWidth().hoverable(interaction),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (hovering) 0.75f else 0.55f),
-        ) {
+        GlassCard(Modifier.fillMaxWidth().hoverable(interaction), cornerRadius = 12.dp, highlighted = hovering) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -227,7 +226,7 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
                 if (code != null || (interactive && notification.actions.isNotEmpty())) {
                     Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (code != null) {
-                            OutlinedButton(onClick = { copy(code) }) {
+                            GlassButton(onClick = { copy(code) }) {
                                 Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 // Both labels take up room, so the button keeps its width.
@@ -239,14 +238,14 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
                         }
                         if (interactive) {
                             if (notification.replyAction != null && !replying) {
-                                OutlinedButton(onClick = { replying = true }) {
+                                GlassButton(onClick = { replying = true }) {
                                     Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("Reply")
                                 }
                             }
                             for (action in notification.buttonActions) {
-                                OutlinedButton(onClick = { service.perform(action, notification) }) { Text(action.title) }
+                                GlassButton(onClick = { service.perform(action, notification) }) { Text(action.title) }
                             }
                         }
                     }
@@ -270,7 +269,7 @@ private fun NotificationCard(app: AppState, notification: PhoneNotification, int
                             },
                             keyboardActions = KeyboardActions(onSend = { sendReply() }),
                         )
-                        Button(onClick = ::sendReply, enabled = replyText.isNotBlank()) { Text("Send") }
+                        GlassProminentButton(onClick = ::sendReply, enabled = replyText.isNotBlank()) { Text("Send") }
                         TextButton(onClick = { replying = false; replyText = "" }) { Text("Cancel") }
                     }
                 }
@@ -297,12 +296,7 @@ private fun SensitiveCodesHint(onCopy: () -> Unit, onDismiss: () -> Unit) {
         }
     }
 
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = NbColors.orange.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, NbColors.orange.copy(alpha = 0.35f)),
-    ) {
+    GlassCard(Modifier.fillMaxWidth(), cornerRadius = 12.dp, tint = NbColors.orange) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(20.dp), tint = NbColors.orange)
@@ -325,7 +319,7 @@ private fun SensitiveCodesHint(onCopy: () -> Unit, onDismiss: () -> Unit) {
                         fontFamily = FontFamily.Monospace,
                     )
                 }
-                OutlinedButton(onClick = { onCopy(); copied = true }) {
+                GlassButton(onClick = { onCopy(); copied = true }) {
                     Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     // Both labels take up room, so the button keeps its width.
@@ -354,7 +348,7 @@ private fun NotificationAppsDialog(app: AppState, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { Button(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { GlassProminentButton(onClick = onDismiss) { Text("Done") } },
         dismissButton = { Secondary("${prefs.mutedApps.size} muted", small = true, modifier = Modifier.padding(top = 12.dp)) },
         title = { Text("Apps on the PC") },
         text = {

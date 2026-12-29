@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tellora.windows.core.ConnectionState
@@ -102,14 +103,10 @@ fun Screen(
     }
 }
 
-/** The rounded, lightly tinted box used for cards and lists. */
+/** The glass card used for cards and lists. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, padding: Int = 18, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-    ) {
+fun Panel(modifier: Modifier = Modifier, padding: Int = 18, cornerRadius: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
+    GlassCard(modifier.fillMaxWidth(), cornerRadius = cornerRadius) {
         Column(Modifier.padding(padding.dp), content = content)
     }
 }
@@ -208,7 +205,7 @@ fun BatteryGauge(level: Int, charging: Boolean, plugged: Boolean) {
 /** A capsule label, e.g. the phone's network ("5G"). */
 @Composable
 fun Badge(text: String) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant) {
+    Surface(shape = RoundedCornerShape(50), color = LocalGlass.current.inset) {
         Text(text, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -230,7 +227,7 @@ fun loadResourceImage(name: String): ImageBitmap =
 fun CallerAvatar(call: PhoneCall, photo: ByteArray?, size: Int) {
     val image = rememberImage(photo)
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        Modifier.size(size.dp).clip(CircleShape).background(LocalGlass.current.inset),
         contentAlignment = Alignment.Center,
     ) {
         when {

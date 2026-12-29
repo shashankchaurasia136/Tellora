@@ -76,16 +76,17 @@ class ScreensRenderTest {
 
             val app = AppState(core, startVisible = true)
             val out = File("build/screens").apply { mkdirs() }
-            for (section in Section.entries) {
+            // Windows' dark and light app modes.
+            for (dark in listOf(true, false)) for (section in Section.entries) {
                 app.section = section
                 ImageComposeScene(1000, 680, Density(1f)) {
-                    TelloraTheme { MainContent(app) }
+                    TelloraTheme(dark = dark) { MainContent(app) }
                 }.use { scene ->
                     scene.render(0)
                     scene.render(500_000_000)   // let first-frame effects settle
                     val image = scene.render(1_000_000_000)
                     val png = image.encodeToData(EncodedImageFormat.PNG)!!.bytes
-                    File(out, "${section.name.lowercase()}.png").writeBytes(png)
+                    File(out, section.name.lowercase() + (if (dark) "" else "-light") + ".png").writeBytes(png)
                     assertTrue(png.size > 1_000)
                 }
             }

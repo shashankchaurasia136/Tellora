@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +59,7 @@ fun SettingsScreen(app: AppState) {
             Secondary("With the tray icon, Tellora keeps running when you close its window. Right-click the icon to quit.", small = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Explorer “Send to” menu", Modifier.weight(1f))
-                OutlinedButton(onClick = {
+                GlassButton(onClick = {
                     scope.launch {
                         val error = withContext(Dispatchers.IO) { WindowsIntegration.createShortcuts() }
                         if (error == null) core.prefs.update { it.copy(shortcutsCreated = true) }
@@ -76,7 +75,7 @@ fun SettingsScreen(app: AppState) {
             Labeled("This PC", addresses.preferred(prefs.preferredHost)?.let { "${it.address}, port ${core.port}" } ?: "Not on a network")
             Labeled("Computer name", Platform.computerName)
             Labeled("Paired phones", "${devices.size}")
-            OutlinedButton(onClick = { core.connection.restart() }) { Text("Restart Connection") }
+            GlassButton(onClick = { core.connection.restart() }) { Text("Restart Connection") }
             Secondary("If the phone can't find this PC, make sure Windows Firewall allows Tellora (Java) on both private and public networks.", small = true)
         }
 
@@ -86,7 +85,7 @@ fun SettingsScreen(app: AppState) {
             Secondary("Choose which apps show on the PC under Notifications → Apps.", small = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Check that banners appear", Modifier.weight(1f))
-                OutlinedButton(onClick = {
+                GlassButton(onClick = {
                     core.notifications.showBanner("Test banner", "Banners from your phone will look like this.")
                     testBannerSent = true
                 }) { Text("Send test banner") }
@@ -107,14 +106,14 @@ fun SettingsScreen(app: AppState) {
 
         Group("File Transfer") {
             Labeled("Received files", "Downloads › Tellora")
-            OutlinedButton(onClick = { WindowsIntegration.openFolder(core.paths.downloadsDir) }) { Text("Open Folder") }
+            GlassButton(onClick = { WindowsIntegration.openFolder(core.paths.downloadsDir) }) { Text("Open Folder") }
         }
 
         Group("About") {
             Labeled("Version", Platform.APP_VERSION)
             Labeled("Protocol", "v${ProtocolInfo.VERSION}, encrypted (AES-256-GCM)")
             Secondary("Tellora connects your Android phone to your PC over your local Wi-Fi or the phone's hotspot. Nothing goes through the internet or a cloud service.", small = true)
-            OutlinedButton(onClick = { WindowsIntegration.openFolder(core.paths.dataDir) }) { Text("Open Log Folder") }
+            GlassButton(onClick = { WindowsIntegration.openFolder(core.paths.dataDir) }) { Text("Open Log Folder") }
         }
 
         if (activity.isNotEmpty()) {

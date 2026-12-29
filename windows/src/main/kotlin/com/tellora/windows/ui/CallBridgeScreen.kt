@@ -1,8 +1,7 @@
 package com.tellora.windows.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,7 +68,7 @@ fun CallBridgeScreen(app: AppState) {
                 "answer and end calls".takeIf { !a.control },
             )
             if (missing.isNotEmpty()) {
-                Surface(shape = RoundedCornerShape(10.dp), color = NbColors.orange.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
+                GlassCard(Modifier.fillMaxWidth(), cornerRadius = 10.dp, tint = NbColors.orange) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Warning, null, tint = NbColors.orange)
                         Spacer(Modifier.width(10.dp))
@@ -212,12 +211,14 @@ fun ApplicationScope.CallPanelWindow(app: AppState) {
         focusable = false,
     ) {
         MaterialTheme(colorScheme = darkColorScheme()) {
+            // Mostly opaque: there's no blur behind it, and the desktop under it could be anything.
+            // The click is the Surface's own, so its ripple keeps to the rounded corners.
             Surface(
-                Modifier.fillMaxSize()
-                    .border(0.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-                    .clickable { app.showWindow(Section.CALLS) },
+                onClick = { app.showWindow(Section.CALLS) },
+                modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(16.dp),
-                color = Color(0xF2202124),
+                color = Color(0xF21C1D23),
+                border = BorderStroke(1.dp, DarkGlass.edge),
             ) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

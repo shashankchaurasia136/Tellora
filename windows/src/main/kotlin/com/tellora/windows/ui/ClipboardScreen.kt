@@ -21,7 +21,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +59,7 @@ fun ClipboardScreen(app: AppState) {
                     Text("From the phone", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Secondary("Select text and tap Send to computer, use Share → Send to computer, tap Send clipboard to computer in Tellora's notification, or just open the Tellora app.")
                 }
-                OutlinedButton(onClick = { clipboard.sendClipboard() }, enabled = state.isConnected) {
+                GlassButton(onClick = { clipboard.sendClipboard() }, enabled = state.isConnected) {
                     Icon(Icons.Outlined.ContentPaste, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Send PC Clipboard Now")
