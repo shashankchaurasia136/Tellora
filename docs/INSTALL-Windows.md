@@ -136,7 +136,7 @@ address**, choose the one for your Wi-Fi or the phone's hotspot, then
 | | How |
 |---|---|
 | **Notifications** | Appear as Windows notifications. Reply or dismiss on the **Notifications** screen. |
-| **Login codes (OTP)** | When a notification has a one-time code, its card on the **Notifications** screen gets **Copy** with the code (also in its right-click menu): click it, then paste (Ctrl+V) on the website. |
+| **Login codes (OTP)** | When a notification has a one-time code, the Windows notification gets a **Copy** button with the code, and so does its card on the **Notifications** screen (also in its right-click menu): click either, then paste (Ctrl+V) on the website. |
 | **Calls** | A panel appears at the bottom right of the screen: **Answer** or **Decline**. The audio stays on the phone (use its speaker or earbuds). |
 | **Clipboard** | Copy on the PC, paste on the phone. Automatic. From the phone: select text → **Send to computer** (or Share → Send to computer). |
 | **Files** | PC → phone: drag files onto the Tellora window, click **Send Files…** on **File Transfer**, or in Explorer right-click files → **Send to → Tellora** (on Windows 11: **Show more options** first). Phone → PC: Share → **Send file to computer**. Files arrive in *Downloads\Tellora* on the PC and *Download/Tellora* on the phone. |
@@ -209,7 +209,8 @@ Desktop, in the Start menu and in `%APPDATA%\Microsoft\Windows\SendTo`.
   doesn't tell apps when the other person picks up. The real talk time
   appears in the call history afterwards.
 - Replying from the Windows notification itself isn't supported; use the
-  **Notifications** screen. Clicking a banner opens Tellora.
+  **Notifications** screen. Clicking a banner opens Tellora; its **Copy**
+  button (one-time codes) copies the code without opening it.
 - Screen mirroring is Mac-only for now.
 - Copying on the phone needs one tap (**Send to computer**), because Android only
   lets the open app read the clipboard, unless you do the one-time USB step.

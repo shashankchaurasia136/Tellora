@@ -3,7 +3,9 @@ package com.tellora.windows
 import com.tellora.windows.core.PairingOffer
 import com.tellora.windows.core.ProtocolInfo
 import com.tellora.windows.platform.AumidRegistration
+import com.tellora.windows.platform.ToastCodes
 import com.tellora.windows.platform.ToastHost
+import com.tellora.windows.platform.ToastLinks
 import com.tellora.windows.platform.ToastXml
 import com.tellora.windows.platform.WindowsIntegration
 import org.w3c.dom.Element
@@ -65,6 +67,69 @@ class WindowsToastsTest {
         assertFalse(toast.hasAttribute("activationType"))
         assertEquals(0, toast.getElementsByTagName("image").length)
         assertEquals(1, toast.getElementsByTagName("text").length)
+        assertEquals(0, toast.getElementsByTagName("actions").length, "no buttons unless asked for")
+    }
+
+    @Test
+    fun copyButtonOpensItsOwnLink() {
+        val link = ToastLinks.copyCode("0123456789abcdef0123456789abcdef")
+        val xml = ToastXml.build("VK-MYBANK · Messages", "482913 is your OTP. Don't share it.",
+            launch = ToastLinks.OPEN, buttons = listOf(ToastXml.Button("Copy 482913", link)))
+        val toast = parse(xml)
+        // The toast itself still opens the app; the button has a link of its own.
+        assertEquals("tellora-pc:open", toast.getAttribute("launch"))
+        val actions = toast.getElementsByTagName("actions").item(0) as Element
+        assertEquals("toast", actions.parentNode.nodeName, "actions sit next to visual, not inside it")
+        val buttons = actions.getElementsByTagName("action")
+        assertEquals(1, buttons.length)
+        val button = buttons.item(0) as Element
+        assertEquals("Copy 482913", button.getAttribute("content"))
+        assertEquals("protocol", button.getAttribute("activationType"))
+        assertEquals("tellora-pc:copy-code/0123456789abcdef0123456789abcdef", button.getAttribute("arguments"))
+        // At most five, as Windows allows.
+        val many = parse(ToastXml.build("t", "b", buttons = List(7) { ToastXml.Button("B$it", ToastLinks.OPEN) }))
+        assertEquals(5, many.getElementsByTagName("action").length)
+    }
+
+    @Test
+    fun toastLinksSayWhatWasClicked() {
+        val token = "0123456789abcdef0123456789abcdef"
+        assertEquals(ToastLinks.Action.CopyCode(token), ToastLinks.parse(ToastLinks.copyCode(token)))
+        // Windows or a browser may change the case or add a slash.
+        assertEquals(ToastLinks.Action.CopyCode(token), ToastLinks.parse("TELLORA-PC:copy-code/${token.uppercase()}/"))
+        assertEquals(ToastLinks.Action.CopyCode(token), ToastLinks.parse("tellora-pc://copy-code/$token"))
+        // Anything else, such as toasts from before 2.0.6, opens the window.
+        assertEquals(ToastLinks.Action.Open, ToastLinks.parse("tellora-pc:open"))
+        assertEquals(ToastLinks.Action.Open, ToastLinks.parse("tellora-pc:copy-code/482913"), "a code is not a token")
+        assertEquals(ToastLinks.Action.Open, ToastLinks.parse("tellora-pc:copy-code/$token\" C:\\secret.txt"))
+        assertEquals(ToastLinks.Action.Open, ToastLinks.parse(""))
+        assertTrue(ToastLinks.isLink("tellora-pc:open"))
+        assertTrue(ToastLinks.isLink("Tellora-PC:copy-code/x"))
+        assertFalse(ToastLinks.isLink("C:\\Users\\A\\tellora-pc.txt"))
+        assertFalse(ToastLinks.isLink("tellora://pair?v=1"))
+    }
+
+    @Test
+    fun copyButtonsCarryATokenNotTheCode() {
+        val codes = ToastCodes(capacity = 2)
+        val first = codes.add("482913")
+        assertEquals(ToastCodes.TOKEN_LENGTH, first.length)
+        assertTrue(first.all { it in "0123456789abcdef" }, first)
+        assertFalse("482913" in ToastLinks.copyCode(first))
+        assertEquals("482913", codes.code(first))
+        assertEquals("482913", codes.code(first.uppercase()))
+        // The same code twice gets two tokens; an unknown token has no code.
+        val second = codes.add("482913")
+        assertTrue(first != second)
+        assertNull(codes.code("0".repeat(ToastCodes.TOKEN_LENGTH)))
+        // Only the newest codes are kept.
+        val third = codes.add("135790")
+        assertNull(codes.code(first))
+        assertEquals("482913", codes.code(second))
+        assertEquals("135790", codes.code(third))
+        // A link made from a token leads back to its code.
+        val action = ToastLinks.parse(ToastLinks.copyCode(third)) as ToastLinks.Action.CopyCode
+        assertEquals("135790", codes.code(action.token))
     }
 
     @Test
@@ -109,9 +174,9 @@ class WindowsToastsTest {
     }
 
     @Test
-    fun toastClickCommandOpensTheApp() {
+    fun toastClickCommandPassesTheLink() {
         assertEquals(
-            "\"C:\\T\\runtime\\bin\\javaw.exe\" -jar \"C:\\T\\app\\Tellora.jar\" --open",
+            "\"C:\\T\\runtime\\bin\\javaw.exe\" -jar \"C:\\T\\app\\Tellora.jar\" --toast \"%1\"",
             WindowsIntegration.protocolCommand("C:\\T\\runtime\\bin\\javaw.exe", "C:\\T\\app\\Tellora.jar"),
         )
         assertNull(WindowsIntegration.registerToastProtocol(), "only the packaged app on Windows registers it")

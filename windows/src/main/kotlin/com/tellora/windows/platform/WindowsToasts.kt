@@ -9,6 +9,7 @@ import com.sun.jna.platform.win32.WinReg
 import java.io.BufferedWriter
 import java.io.File
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -47,22 +48,102 @@ object ToastXml {
     /** file:///C:/path/to/icon.png for an image's src. */
     fun fileUri(file: File): String = file.toURI().toASCIIString().replaceFirst(Regex("^file:/+"), "file:///")
 
+    /** A button on the toast that opens [link] (a tellora-pc: link, see [ToastLinks]). */
+    data class Button(val content: String, val link: String)
+
     /**
      * [logo] is an image URI shown as the app logo; [launch] a protocol URI
      * opened when the toast is clicked (null: clicking only dismisses it).
      */
-    fun build(title: String, body: String, logo: String? = null, launch: String? = null): String = buildString {
+    fun build(
+        title: String,
+        body: String,
+        logo: String? = null,
+        launch: String? = null,
+        buttons: List<Button> = emptyList(),
+    ): String = buildString {
         append("<toast")
         if (launch != null) append(" activationType=\"protocol\" launch=\"").append(escape(launch)).append('"')
         append("><visual><binding template=\"ToastGeneric\">")
         if (logo != null) append("<image placement=\"appLogoOverride\" src=\"").append(escape(logo)).append("\"/>")
         append("<text>").append(escape(title.take(MAX_TITLE))).append("</text>")
         if (body.isNotBlank()) append("<text>").append(escape(body.take(MAX_BODY))).append("</text>")
-        append("</binding></visual></toast>")
+        append("</binding></visual>")
+        if (buttons.isNotEmpty()) {
+            // Unpackaged apps can't receive button clicks without a COM server,
+            // but Windows opens a protocol link for them like any other.
+            append("<actions>")
+            for (button in buttons.take(MAX_BUTTONS)) {
+                append("<action content=\"").append(escape(button.content))
+                append("\" activationType=\"protocol\" arguments=\"").append(escape(button.link)).append("\"/>")
+            }
+            append("</actions>")
+        }
+        append("</toast>")
     }
 
     private const val MAX_TITLE = 200
     private const val MAX_BODY = 1000
+    /** Windows shows at most five buttons. */
+    private const val MAX_BUTTONS = 5
+}
+
+/**
+ * The tellora-pc: links that toasts open: [OPEN] when the toast itself is
+ * clicked, [copyCode] for its Copy button. Windows starts a second copy of
+ * Tellora with the link (see [WindowsIntegration.registerToastProtocol]),
+ * which hands it to the running one ([SingleInstance]).
+ */
+object ToastLinks {
+    const val SCHEME = "tellora-pc"
+    const val OPEN = "$SCHEME:open"
+
+    fun copyCode(token: String) = "$SCHEME:copy-code/$token"
+
+    sealed interface Action {
+        data object Open : Action
+        data class CopyCode(val token: String) : Action
+    }
+
+    /** Whether a command-line argument is one of these links (never a file to send). */
+    fun isLink(arg: String) = arg.startsWith("$SCHEME:", ignoreCase = true)
+
+    /** What [link] asks for. Anything else, such as an old toast's link, opens the window. */
+    fun parse(link: String): Action =
+        COPY_CODE.matchEntire(link.trim())?.let { Action.CopyCode(it.groupValues[1].lowercase()) } ?: Action.Open
+
+    private val COPY_CODE = Regex("$SCHEME:(?://)?copy-code/([0-9a-f]{${ToastCodes.TOKEN_LENGTH}})/?", RegexOption.IGNORE_CASE)
+}
+
+/**
+ * The codes behind toasts' Copy buttons. A button's link carries a random
+ * token, never the code: any web page can open a tellora-pc: link, and
+ * this way none can put its own text on the clipboard. Only the last
+ * [capacity] codes are kept, in memory, so after a restart an old toast's
+ * button opens the Notifications screen instead.
+ */
+class ToastCodes(private val capacity: Int = 20) {
+    private val random = SecureRandom()
+    private val codes = object : LinkedHashMap<String, String>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > capacity
+    }
+
+    /** Keeps [code] and returns the token for its button's link. */
+    @Synchronized
+    fun add(code: String): String {
+        val token = ByteArray(TOKEN_LENGTH / 2).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+        codes[token] = code
+        return token
+    }
+
+    /** The code for a button's token, or null if it's unknown. */
+    @Synchronized
+    fun code(token: String): String? = codes[token.lowercase()]
+
+    companion object {
+        /** Hex digits: 128 random bits. */
+        const val TOKEN_LENGTH = 32
+    }
 }
 
 /**
@@ -106,6 +187,9 @@ object AumidRegistration {
  * starts in a row it gives up and only uses the fallback.
  */
 class ToastHost(private val dataDir: File, private val fallback: (Banner) -> Unit) {
+    /** The codes behind the toasts' Copy buttons. */
+    val codes = ToastCodes()
+
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "toasts").apply { isDaemon = true } }
     private val pending = ConcurrentHashMap<Long, Banner>()
     private val seq = AtomicLong()
@@ -156,7 +240,7 @@ class ToastHost(private val dataDir: File, private val fallback: (Banner) -> Uni
         val id = seq.incrementAndGet()
         try {
             val logo = phoneIcon(banner.icon) ?: appIcon
-            val xml = ToastXml.build(banner.title, banner.body, logo?.let(ToastXml::fileUri), launchUri)
+            val xml = ToastXml.build(banner.title, banner.body, logo?.let(ToastXml::fileUri), launchUri, buttons(banner))
             val encoded = Base64.getEncoder().encodeToString(xml.toByteArray(Charsets.UTF_8))
             pending[id] = banner
             out.write("$id ${tag(banner.id)} $encoded\n")
@@ -166,6 +250,17 @@ class ToastHost(private val dataDir: File, private val fallback: (Banner) -> Uni
             stop()
             pending.remove(id)?.let(fallback)
         }
+    }
+
+    /**
+     * "Copy 482913" when the banner holds a one-time code, as on its card in
+     * the app. Only when the tellora-pc: link is registered: otherwise a click
+     * couldn't reach Tellora.
+     */
+    private fun buttons(banner: Banner): List<ToastXml.Button> {
+        val code = banner.code ?: return emptyList()
+        if (launchUri == null) return emptyList()
+        return listOf(ToastXml.Button("Copy $code", ToastLinks.copyCode(codes.add(code))))
     }
 
     private fun ensureRunning(): BufferedWriter? {

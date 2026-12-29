@@ -20,6 +20,7 @@ import com.tellora.windows.core.TelloraCore
 import com.tellora.windows.core.services.Banner
 import com.tellora.windows.core.services.BannerSink
 import com.tellora.windows.platform.ToastHost
+import com.tellora.windows.platform.ToastLinks
 import com.tellora.windows.platform.toastsSupported
 import java.io.File
 
@@ -49,6 +50,9 @@ class TrayBanners(dataDir: File? = null) : BannerSink {
         if (toasts != null) toasts.show(banner) else showBalloon(banner)
     }
 
+    /** The code behind a toast's Copy button, or null if Tellora has restarted since. */
+    fun codeFor(token: String): String? = toasts?.codes?.code(token)
+
     /** The tray icon's balloon. Windows truncates long text, so it's trimmed here first. */
     private fun showBalloon(banner: Banner) {
         if (!isTraySupported) return
@@ -72,6 +76,23 @@ class AppState(val core: TelloraCore, startVisible: Boolean) {
         section?.let { this.section = it }
         windowVisible = true
         focusRequest++
+    }
+
+    /**
+     * A toast or its Copy button was clicked ([link] is its tellora-pc: link).
+     * Copy puts the code on the clipboard and leaves the window alone, like the
+     * Mac's Copy Code; [codeFor] finds the code for the button's token.
+     */
+    fun toastClicked(link: String, codeFor: (String) -> String?) {
+        when (val action = ToastLinks.parse(link)) {
+            is ToastLinks.Action.CopyCode -> {
+                val code = codeFor(action.token)
+                if (code != null) core.clipboard.copyCode(code)
+                // From before a restart: the card on the Notifications screen has the code too.
+                else showWindow(Section.NOTIFICATIONS)
+            }
+            ToastLinks.Action.Open -> showWindow()
+        }
     }
 
     /**

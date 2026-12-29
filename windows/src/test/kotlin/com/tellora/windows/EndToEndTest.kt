@@ -353,6 +353,26 @@ class EndToEndTest {
         assertTrue(core.connection.state.value.isConnected)
     }
 
+    @Test
+    fun codeBannersCarryTheCode() = runBlocking {
+        startCore()
+        val (phone, _) = pairedPhone()
+        val sms = "com.google.android.apps.messaging"
+        // The toast gets a Copy button for the code in the newest text.
+        phone.send(NotificationMessage.POSTED, MessageCodec.toJson(NotificationPostedPayload(
+            notification("otp", app = sms, title = "VK-MYBANK", text = "482913 is your OTP for login. Do not share it with anyone."))))
+        eventually("code banner") { banners.any { it.id == "otp" } }
+        assertEquals("482913", banners.single { it.id == "otp" }.code)
+
+        // Ordinary messages and hidden codes get none.
+        phone.send(NotificationMessage.POSTED, MessageCodec.toJson(NotificationPostedPayload(notification("chat", text = "See you at 7"))))
+        phone.send(NotificationMessage.POSTED, MessageCodec.toJson(NotificationPostedPayload(
+            notification("hidden", app = sms, title = "VK-MYBANK", text = PhoneNotification.REDACTED_TEXT))))
+        eventually("other banners") { banners.any { it.id == "chat" } && banners.any { it.id == "hidden" } }
+        assertNull(banners.single { it.id == "chat" }.code)
+        assertNull(banners.single { it.id == "hidden" }.code)
+    }
+
     private fun call(state: PhoneCall.State, id: String = "call-1", reason: PhoneCall.EndedReason? = null, talk: Int? = null) =
         PhoneCall(callId = id, direction = PhoneCall.Direction.INCOMING, number = "+91 98765 43210", name = "Alex",
             photo = null, state = state, startedAt = null, endedReason = reason, talkSeconds = talk)

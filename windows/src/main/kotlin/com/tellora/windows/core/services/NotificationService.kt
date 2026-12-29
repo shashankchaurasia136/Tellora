@@ -36,6 +36,8 @@ data class Banner(
     val body: String,
     /** The phone app's icon (base64 PNG), shown on the toast when there is one. */
     val icon: String? = null,
+    /** A one-time code in the notification: the toast gets a Copy button for it. */
+    val code: String? = null,
 )
 
 /** Shows banners. The UI implements it with the tray icon; tests record them. */
@@ -230,7 +232,7 @@ class NotificationService(
         val title = if (n.title.isEmpty()) n.appName else "${n.title} · ${n.appName}"
         // Phones send an app's icon once per connection; later posts use the saved one.
         val icon = n.icon ?: icons[n.packageName]?.let { Base64.getEncoder().encodeToString(it) }
-        banners.show(Banner(n.key, title, n.latestMessage ?: n.text, icon))
+        banners.show(Banner(n.key, title, n.latestMessage ?: n.text, icon, n.oneTimeCode))
     }
 
     private fun send(type: String, payload: JsonObject) {

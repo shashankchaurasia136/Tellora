@@ -7,6 +7,7 @@ import com.tellora.windows.core.TelloraCore
 import com.tellora.windows.core.Platform
 import com.tellora.windows.platform.AwtClipboard
 import com.tellora.windows.platform.SingleInstance
+import com.tellora.windows.platform.ToastLinks
 import com.tellora.windows.platform.WindowsIntegration
 import com.tellora.windows.ui.AppState
 import com.tellora.windows.ui.TelloraApp
@@ -19,20 +20,34 @@ import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
 /**
- * Arguments: file paths to send (Explorer "Send to"), `--background`
- * (start at login: no window, just the tray icon), and `--open` (a click on
- * a toast, through the tellora-pc: protocol: just show the window).
+ * The command line: file paths to send (Explorer "Send to"), `--background`
+ * (start at login: no window, just the tray icon), `--open` (just show the
+ * window), and `--toast <link>` (a click on a toast or its Copy button,
+ * through the tellora-pc: protocol, see [ToastLinks]).
  */
+internal data class LaunchArgs(val paths: List<String>, val background: Boolean, val toastLink: String?) {
+    companion object {
+        fun parse(args: Array<String>): LaunchArgs {
+            // Windows quotes the link, but a crafted one could close the quotes and
+            // add arguments of its own: with a link, nothing else counts.
+            if ("--toast" in args || args.any(ToastLinks::isLink)) {
+                return LaunchArgs(emptyList(), background = false, toastLink = args.firstOrNull(ToastLinks::isLink) ?: ToastLinks.OPEN)
+            }
+            return LaunchArgs(args.filterNot { it.startsWith("--") }, background = "--background" in args, toastLink = null)
+        }
+    }
+}
+
 fun main(args: Array<String>) {
     // Ktor logs through SLF4J; keep it to warnings.
     System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn")
 
-    val background = "--background" in args
-    val paths = args.filterNot { it.startsWith("--") }
+    val launch = LaunchArgs.parse(args)
+    val paths = launch.paths
 
-    // One copy at a time: a second start hands over its files (or "open") and exits.
+    // One copy at a time: a second start hands over its files, toast click or "open" and exits.
     val instance = SingleInstance(Platform.instancePort)
-    if (instance.forwardToRunning(paths)) exitProcess(0)
+    if (instance.forwardToRunning(paths, launch.toastLink)) exitProcess(0)
 
     val appPaths = AppPaths.default()
     Log.toFile(File(appPaths.dataDir, "tellora.log"))
@@ -42,11 +57,12 @@ fun main(args: Array<String>) {
     val core = TelloraCore(appPaths, clipboardAccess = AwtClipboard(), banners = banners)
     core.start()
 
-    val app = AppState(core, startVisible = !background)
+    val app = AppState(core, startVisible = !launch.background)
     // Requests from other copies arrive on a socket thread; handle them on the UI thread.
     instance.listen(
         onOpen = { SwingUtilities.invokeLater { app.showWindow() } },
         onFiles = { files -> SwingUtilities.invokeLater { app.sendFiles(files) } },
+        onToast = { link -> SwingUtilities.invokeLater { app.toastClicked(link, banners::codeFor) } },
     )
     if (paths.isNotEmpty()) app.sendFiles(paths.map(::File))
 

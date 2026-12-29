@@ -164,10 +164,10 @@ object WindowsIntegration {
 
     /**
      * Registers the tellora-pc: URL protocol (HKCU\Software\Classes\tellora-pc),
-     * which toasts use as their launch target: clicking a banner starts
-     * javaw with --open, and a running copy just shows its window
-     * ([SingleInstance]). This needs no COM activator. Returns the URI to
-     * put in toasts, or null when it couldn't be registered.
+     * which toasts and their buttons open ([ToastLinks]): a click starts
+     * javaw with the link, and a running copy gets it through
+     * [SingleInstance]. This needs no COM activator. Returns the link for
+     * clicking the toast itself, or null when it couldn't be registered.
      */
     fun registerToastProtocol(): String? {
         val jar = appJar
@@ -179,18 +179,20 @@ object WindowsIntegration {
             Advapi32Util.registryCreateKey(WinReg.HKEY_CURRENT_USER, "$PROTOCOL_KEY\\shell\\open\\command")
             Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, "$PROTOCOL_KEY\\shell\\open\\command", "",
                 protocolCommand(javaw.absolutePath, jar.absolutePath))
-            "$TOAST_PROTOCOL:open"
+            ToastLinks.OPEN
         } catch (e: Exception) {
-            Log.e(TAG, "Couldn't register the $TOAST_PROTOCOL: protocol; clicking a banner will only dismiss it", e)
+            Log.e(TAG, "Couldn't register the ${ToastLinks.SCHEME}: protocol; clicking a banner will only dismiss it", e)
             null
         }
     }
 
-    /** The command a toast click runs. No %1: the URI itself carries nothing we need. */
-    internal fun protocolCommand(javaw: String, jar: String) = "\"$javaw\" -jar \"$jar\" --open"
+    /**
+     * The command a toast click runs. Windows puts the link in place of %1;
+     * it says what was clicked (the toast or its Copy button).
+     */
+    internal fun protocolCommand(javaw: String, jar: String) = "\"$javaw\" -jar \"$jar\" --toast \"%1\""
 
-    const val TOAST_PROTOCOL = "tellora-pc"
-    private const val PROTOCOL_KEY = "Software\\Classes\\$TOAST_PROTOCOL"
+    private const val PROTOCOL_KEY = "Software\\Classes\\${ToastLinks.SCHEME}"
 
     // MARK: Explorer
 
