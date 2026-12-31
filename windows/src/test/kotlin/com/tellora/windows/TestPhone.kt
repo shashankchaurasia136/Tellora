@@ -44,6 +44,8 @@ class TestPhone(
     val phoneId: String = UUID.randomUUID().toString(),
     val deviceName: String = "Test Phone",
     var answerPings: Boolean = true,
+    /** Sent in `hello`; the real phone (2.0.6+) lists "clipboard_image". */
+    val capabilities: List<String> = emptyList(),
 ) {
     sealed interface AuthResult {
         data class Ok(val pcHello: HelloPayload) : AuthResult
@@ -80,6 +82,7 @@ class TestPhone(
             model = "Test SM-T001",
             platform = "android",
             appVersion = "2.0.0",
+            capabilities = capabilities,
             nonce = Base64.getEncoder().encodeToString(phoneNonce),
         )))))
 

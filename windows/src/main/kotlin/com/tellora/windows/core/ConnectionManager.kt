@@ -86,6 +86,8 @@ interface PhoneLink {
     suspend fun send(type: String, payload: JsonObject = JsonObject(emptyMap()), re: String? = null)
     /** Sends an encrypted binary frame (file data). Completes when the frame is queued on the socket. */
     suspend fun sendBinary(header: ByteArray, payload: ByteArray, length: Int = payload.size)
+    /** True if the connected phone listed [capability] in its `hello`. */
+    fun phoneSupports(capability: String): Boolean = false
 }
 
 /** A feature (notifications, calls, …) that handles its own message types. */
@@ -147,6 +149,8 @@ class ConnectionManager(
     val activity: StateFlow<List<ActivityEntry>> = _activity.asStateFlow()
 
     override val isConnected: Boolean get() = _state.value.isConnected
+
+    override fun phoneSupports(capability: String): Boolean = capability in (_phone.value?.capabilities ?: emptyList())
 
     /** Called with each `device_status` (battery alerts). */
     var onDeviceStatus: ((DeviceStatus, String) -> Unit)? = null
@@ -566,7 +570,7 @@ class ConnectionManager(
         model = Platform.model,
         platform = "windows",
         appVersion = Platform.APP_VERSION,
-        capabilities = emptyList(),
+        capabilities = CAPABILITIES,
         nonce = Base64.getEncoder().encodeToString(nonce),
     )
 
@@ -593,6 +597,8 @@ class ConnectionManager(
 
     private companion object {
         const val TAG = "Connection"
+        /** What this PC tells the phone it can do (PROTOCOL.md, `hello`). */
+        val CAPABILITIES = listOf(ClipboardImages.CAPABILITY)
     }
 }
 

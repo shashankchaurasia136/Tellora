@@ -138,7 +138,7 @@ data class HelloPayload(
     val deviceId: String,
     val deviceName: String = "",
     val model: String = "",
-    /** "android" | "macos" | "windows". The phone only reads deviceId, nonce, deviceName and model. */
+    /** "android" | "macos" | "windows". The phone reads deviceId, nonce, deviceName, model and capabilities. */
     val platform: String = "",
     val appVersion: String = "",
     val capabilities: List<String> = emptyList(),
@@ -333,11 +333,18 @@ object CallMessage {
 data class ClipboardUpdatePayload(val text: String)
 
 @Serializable
-data class ClipboardAckPayload(val ok: Boolean, val message: String? = null)
+data class ClipboardAckPayload(
+    val ok: Boolean,
+    val message: String? = null,
+    /** "image" for acks of clipboard images; absent for text. */
+    val kind: String? = null,
+)
 
 object ClipboardMessage {
     const val UPDATE = "clipboard_update"
     const val ACK = "clipboard_ack"
+    /** [ClipboardAckPayload.kind] of image acks. */
+    const val IMAGE_KIND = "image"
 }
 
 // MARK: - File transfer

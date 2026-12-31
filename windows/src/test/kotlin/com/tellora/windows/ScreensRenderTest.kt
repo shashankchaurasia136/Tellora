@@ -6,6 +6,7 @@ import androidx.compose.ui.use
 import com.tellora.windows.core.bestEffort
 import com.tellora.windows.core.AppPaths
 import com.tellora.windows.core.CallMessage
+import com.tellora.windows.core.ClipboardImages
 import com.tellora.windows.core.ClipboardMessage
 import com.tellora.windows.core.ClipboardUpdatePayload
 import com.tellora.windows.core.ConnectionState
@@ -25,6 +26,9 @@ import com.tellora.windows.ui.TelloraTheme
 import com.tellora.windows.ui.Section
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
+import java.awt.Color
+import java.awt.GradientPaint
+import java.awt.image.BufferedImage
 import java.io.File
 import java.net.ServerSocket
 import java.nio.file.Files
@@ -48,6 +52,7 @@ class ScreensRenderTest {
             clipboardAccess = object : ClipboardAccess {
                 override fun readText(): String? = null
                 override fun writeText(text: String) {}
+                override fun writeImage(png: ByteArray, image: BufferedImage) {}
             },
             banners = {},
         )
@@ -72,7 +77,17 @@ class ScreensRenderTest {
             phone.send(CallMessage.STATE, MessageCodec.toJson(PhoneCall("c1", PhoneCall.Direction.INCOMING, "+91 98765 43210", "Alex",
                 state = PhoneCall.State.ENDED, endedReason = PhoneCall.EndedReason.MISSED)))
             phone.send(ClipboardMessage.UPDATE, MessageCodec.toJson(ClipboardUpdatePayload("A note from the phone")))
-            eventually("state arrived") { core.notifications.items.value.size == 4 && core.calls.history.value.isNotEmpty() }
+            // A screenshot from the phone, so the Clipboard screen shows an image too.
+            val shot = BufferedImage(270, 600, BufferedImage.TYPE_INT_RGB).apply {
+                val g = createGraphics()
+                g.paint = GradientPaint(0f, 0f, Color(0x7C8BFF), 270f, 600f, Color(0xB57CFF))
+                g.fillRect(0, 0, width, height)
+                g.dispose()
+            }
+            phone.sendBinary("""{"type":"clipboard_image","mime":"image/png","width":270,"height":600}""", ClipboardImages.encodePng(shot)!!)
+            eventually("state arrived") {
+                core.notifications.items.value.size == 4 && core.calls.history.value.isNotEmpty() && core.clipboard.history.value.size == 2
+            }
 
             val app = AppState(core, startVisible = true)
             val out = File("build/screens").apply { mkdirs() }

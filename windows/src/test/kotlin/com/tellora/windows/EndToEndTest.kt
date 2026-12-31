@@ -4,9 +4,12 @@ import com.tellora.windows.core.bestEffort
 import com.tellora.windows.core.AppPaths
 import com.tellora.windows.core.CallMessage
 import com.tellora.windows.core.ClipboardAckPayload
+import com.tellora.windows.core.ClipboardImageHeader
+import com.tellora.windows.core.ClipboardImages
 import com.tellora.windows.core.ClipboardMessage
 import com.tellora.windows.core.ClipboardUpdatePayload
 import com.tellora.windows.core.ConnectionState
+import com.tellora.windows.core.CopiedImage
 import com.tellora.windows.core.DeviceStatus
 import com.tellora.windows.core.ErrorCode
 import com.tellora.windows.core.FileAcceptPayload
@@ -51,6 +54,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.InetSocketAddress
@@ -62,6 +66,7 @@ import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -82,23 +87,46 @@ import kotlin.time.Duration.Companion.seconds
  */
 class EndToEndTest {
 
-    private class FakeClipboard : ClipboardAccess {
-        @Volatile var text: String? = null
+    /** Like Windows' clipboard: a copy replaces everything on it and bumps the sequence number. */
+    private class FakeClipboard(private val hasSequenceNumber: Boolean = true) : ClipboardAccess {
+        private val sequence = AtomicLong()
+        @Volatile private var content: Pair<String?, CopiedImage?> = null to null
+        /** Setting it copies text. */
+        var text: String?
+            get() = content.first
+            set(value) = copy(value, null)
+        val image: CopiedImage? get() = content.second
         /** Writes to refuse first, as Windows does while another app has the clipboard open. */
         @Volatile var busyWrites = 0
+
+        fun copy(text: String?, image: CopiedImage?) {
+            content = text to image
+            sequence.incrementAndGet()
+        }
+
+        override fun changeCount() = if (hasSequenceNumber) sequence.get() else null
         override fun readText() = text
+        override fun readImage() = image
         override fun writeText(text: String) {
+            refuseIfBusy()
+            copy(text, null)
+        }
+        override fun writeImage(png: ByteArray, image: BufferedImage) {
+            refuseIfBusy()
+            copy(null, CopiedImage.Png(png))
+        }
+
+        private fun refuseIfBusy() {
             if (busyWrites > 0) {
                 busyWrites--
                 throw IllegalStateException("cannot open system clipboard")
             }
-            this.text = text
         }
     }
 
     private lateinit var dir: File
     private lateinit var core: TelloraCore
-    private val clipboard = FakeClipboard()
+    private var clipboard = FakeClipboard()
     private val banners = CopyOnWriteArrayList<Banner>()
     private val phones = mutableListOf<TestPhone>()
     private var port = 0
@@ -132,8 +160,9 @@ class EndToEndTest {
         dir.deleteRecursively()
     }
 
-    private fun phone(id: String? = null, name: String = "Test Phone") =
-        (if (id != null) TestPhone(port, id, name) else TestPhone(port, deviceName = name)).also { phones += it }
+    private fun phone(id: String? = null, name: String = "Test Phone", capabilities: List<String> = emptyList()) =
+        (if (id != null) TestPhone(port, id, name, capabilities = capabilities)
+            else TestPhone(port, deviceName = name, capabilities = capabilities)).also { phones += it }
 
     private data class ParsedOffer(val host: String, val port: Int, val pcId: String, val name: String, val secret: ByteArray)
 
@@ -155,9 +184,9 @@ class EndToEndTest {
     }
 
     /** Pairs a new phone through the QR code; returns it connected, and its key. */
-    private suspend fun pairedPhone(name: String = "Test Phone"): Pair<TestPhone, ByteArray> {
+    private suspend fun pairedPhone(name: String = "Test Phone", capabilities: List<String> = emptyList()): Pair<TestPhone, ByteArray> {
         val offer = parseQr(core.pairing.startPairing("127.0.0.1").url)
-        val phone = phone(name = name)
+        val phone = phone(name = name, capabilities = capabilities)
         val result = phone.connect(offer.secret, "pair", offer.pcId)
         assertTrue(result is TestPhone.AuthResult.Ok, "pairing failed: $result")
         eventually("connected") { core.connection.state.value.isConnected }
@@ -443,7 +472,16 @@ class EndToEndTest {
     }
 
     @Test
-    fun clipboardBothWays() = runBlocking {
+    fun clipboardBothWays() = runBlocking { checkClipboardText() }
+
+    /** Where the clipboard has no sequence number, text changes are still noticed. */
+    @Test
+    fun clipboardWithoutSequenceNumber() = runBlocking {
+        clipboard = FakeClipboard(hasSequenceNumber = false)
+        checkClipboardText()
+    }
+
+    private suspend fun checkClipboardText() {
         clipboard.text = "already there"
         startCore()
         val (phone, _) = pairedPhone()
@@ -471,6 +509,160 @@ class EndToEndTest {
         core.clipboard.setAutoSend(false)
         clipboard.text = "private"
         assertFalse(phone.receivesWithin(ClipboardMessage.UPDATE, 1_500))
+    }
+
+    // MARK: - Clipboard images
+
+    /** A PNG: noise (barely compresses) or one flat colour. */
+    private fun png(width: Int, height: Int, noise: Boolean = false): ByteArray = ClipboardImages.encodePng(picture(width, height, noise))!!
+
+    private fun picture(width: Int, height: Int, noise: Boolean = false): BufferedImage {
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        val random = Random(7)
+        for (y in 0 until height) for (x in 0 until width) image.setRGB(x, y, if (noise) random.nextInt() else 0x3366CC)
+        return image
+    }
+
+    private fun imageHeader(width: Int, height: Int) =
+        """{"type":"clipboard_image","mime":"image/png","width":$width,"height":$height}"""
+
+    @Test
+    fun clipboardImagesBothWays() = runBlocking {
+        startCore()
+        val offer = parseQr(core.pairing.startPairing("127.0.0.1").url)
+        val phone = phone(capabilities = listOf("clipboard_image"))
+        val result = phone.connect(offer.secret, "pair", offer.pcId)
+        assertTrue(result is TestPhone.AuthResult.Ok, "pairing failed: $result")
+        // The PC tells the phone it takes images.
+        assertEquals(listOf("clipboard_image"), result.pcHello.capabilities)
+        eventually("connected") { core.connection.state.value.isConnected }
+
+        // Phone → PC: on the clipboard as the same PNG, acknowledged as an image, and not sent back.
+        val fromPhone = png(120, 80)
+        phone.sendBinary(imageHeader(120, 80), fromPhone)
+        val ack = phone.expect(ClipboardMessage.ACK).decode<ClipboardAckPayload>()
+        assertEquals("image", ack.kind)
+        assertTrue(ack.ok, ack.message)
+        assertContentEquals(fromPhone, (clipboard.image as CopiedImage.Png).bytes)
+        val received = core.clipboard.history.value.first()
+        assertEquals(ClipboardService.Entry.Direction.FROM_PHONE, received.direction)
+        assertEquals(120, received.image?.width)
+        assertEquals(80, received.image?.height)
+        assertNotNull(received.image?.thumbnail)
+        assertNull(withTimeoutOrNull(1_500) { phone.binaries.receive() })
+
+        // PC → phone: a copied PNG that fits goes as is.
+        val copied = png(64, 48)
+        clipboard.copy(null, CopiedImage.Png(copied))
+        val (header, payload) = withTimeout(3_000) { phone.binaries.receive() }
+        val sent = WireJson.decodeFromString(ClipboardImageHeader.serializer(), header)
+        assertEquals(ClipboardImageHeader("clipboard_image", "image/png", 64, 48), sent)
+        assertContentEquals(copied, payload)
+        phone.send(ClipboardMessage.ACK, MessageCodec.toJson(ClipboardAckPayload(true, kind = "image")))
+        eventually("image delivered") {
+            core.clipboard.history.value.first().let { it.isImage && it.status == ClipboardService.Entry.Status.Delivered }
+        }
+
+        // Copying the same picture again doesn't send it twice.
+        clipboard.copy(null, CopiedImage.Png(copied))
+        assertNull(withTimeoutOrNull(1_500) { phone.binaries.receive() })
+
+        // A bitmap (Print Screen, Paint) is sent as PNG.
+        clipboard.copy(null, CopiedImage.Pixels(picture(30, 20)))
+        val (bitmapHeader, bitmap) = withTimeout(3_000) { phone.binaries.receive() }
+        assertTrue("\"width\":30" in bitmapHeader)
+        val decoded = ClipboardImages.decode(bitmap)!!
+        assertEquals(30 to 20, decoded.width to decoded.height)
+        assertEquals(0x3366CC, decoded.getRGB(5, 5) and 0xFFFFFF)
+
+        // Text wins when the clipboard holds both, as on the Mac.
+        clipboard.copy("a caption", CopiedImage.Png(png(10, 10)))
+        assertEquals("a caption", phone.expect(ClipboardMessage.UPDATE, 3_000).decode<ClipboardUpdatePayload>().text)
+        assertNull(withTimeoutOrNull(1_000) { phone.binaries.receive() })
+
+        // Copy again puts an image back on the clipboard.
+        core.clipboard.copyAgain(received).join()
+        assertContentEquals(fromPhone, (clipboard.image as CopiedImage.Png).bytes)
+    }
+
+    @Test
+    fun clipboardImagesFromThePhoneAreChecked(): Unit = runBlocking {
+        startCore()
+        val (phone, _) = pairedPhone(capabilities = listOf("clipboard_image"))
+
+        phone.sendBinary(imageHeader(1, 1), "not a picture".toByteArray())
+        val notPng = phone.expect(ClipboardMessage.ACK).decode<ClipboardAckPayload>()
+        assertEquals("image", notPng.kind)
+        assertFalse(notPng.ok)
+        assertTrue("PNG" in notPng.message.orEmpty(), notPng.message)
+
+        val tooBig = ByteArray(ClipboardImages.MAX_BYTES + 1).also { png(1, 1).copyInto(it) }
+        phone.sendBinary(imageHeader(1, 1), tooBig)
+        val big = phone.expect(ClipboardMessage.ACK, 10_000).decode<ClipboardAckPayload>()
+        assertFalse(big.ok)
+        assertTrue("too large" in big.message.orEmpty(), big.message)
+        assertNull(clipboard.image)
+
+        // An image then text, sent at once: the text ends up on the clipboard, as it came last.
+        phone.sendBinary(imageHeader(400, 300), png(400, 300, noise = true))
+        phone.send(ClipboardMessage.UPDATE, MessageCodec.toJson(ClipboardUpdatePayload("sent last")))
+        phone.expect(ClipboardMessage.ACK)
+        phone.expect(ClipboardMessage.ACK)
+        assertEquals("sent last", clipboard.text)
+        assertNull(clipboard.image)
+
+        // A busy clipboard is tried again.
+        clipboard.busyWrites = 2
+        phone.sendBinary(imageHeader(8, 8), png(8, 8))
+        assertTrue(phone.expect(ClipboardMessage.ACK).decode<ClipboardAckPayload>().ok)
+        assertNotNull(clipboard.image)
+    }
+
+    @Test
+    fun noImagesForAnOlderPhone() = runBlocking {
+        startCore()
+        val (phone, _) = pairedPhone()   // lists no capabilities
+
+        clipboard.copy(null, CopiedImage.Png(png(16, 16)))
+        assertNull(withTimeoutOrNull(1_500) { phone.binaries.receive() })
+
+        // Sending by hand says why nothing went.
+        core.clipboard.sendClipboard().join()
+        val entry = core.clipboard.history.value.first()
+        assertTrue(entry.isImage)
+        assertTrue((entry.status as ClipboardService.Entry.Status.Failed).reason.startsWith("Update Tellora"))
+        assertNull(withTimeoutOrNull(500) { phone.binaries.receive() })
+    }
+
+    @Test
+    fun bigImagesAreShrunkToFit() {
+        // A small PNG goes as is.
+        val small = png(50, 40)
+        val same = ClipboardImages.fit(CopiedImage.Png(small))!!
+        assertContentEquals(small, same.png)
+        assertEquals(50 to 40, same.width to same.height)
+        assertEquals(50 to 40, ClipboardImages.pngSize(small))
+
+        // Noise barely compresses: shrunk, keeping the shape, until it fits.
+        val noisy = png(400, 300, noise = true)
+        val limit = noisy.size / 4
+        val fitted = ClipboardImages.fit(CopiedImage.Png(noisy), maxBytes = limit)!!
+        assertTrue(fitted.png.size <= limit, "${fitted.png.size} > $limit")
+        assertTrue(fitted.width < 400 && fitted.height < 300)
+        assertEquals(4.0 / 3, fitted.width.toDouble() / fitted.height, 0.05)
+        assertEquals(fitted.width to fitted.height, ClipboardImages.pngSize(fitted.png))
+        assertTrue(fitted.thumbnail!!.width <= ClipboardImages.THUMBNAIL_PIXELS)
+
+        // Gives up when nothing fits.
+        assertNull(ClipboardImages.fit(CopiedImage.Png(noisy), maxBytes = 40))
+        assertNull(ClipboardImages.fit(CopiedImage.Png("not a png".toByteArray())))
+
+        // The bitmap formats have no transparency: see-through parts become white, not black.
+        val clear = BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB)
+        assertEquals(0xFFFFFF, ClipboardImages.opaque(clear).getRGB(1, 1) and 0xFFFFFF)
+        // Thumbnails of big pictures are decoded small.
+        val thumb = ClipboardImages.thumbnail(png(1600, 900))!!
+        assertEquals(160 to 90, thumb.width to thumb.height)
     }
 
     @Test
@@ -632,12 +824,12 @@ class EndToEndTest {
     }
 
     @Test
-    fun acceptsAnyPath() = runBlocking {
+    fun acceptsAnyPath(): Unit = runBlocking {
         startCore()
         val offer = parseQr(core.pairing.startPairing("127.0.0.1").url)
         val phone = phone()
         assertTrue(phone.connect(offer.secret, "pair", offer.pcId, path = "/") is TestPhone.AuthResult.Ok)
-        assertNotNull(core.connection.phone.value)
+        eventually("connected") { core.connection.phone.value != null }
     }
 
     @Test

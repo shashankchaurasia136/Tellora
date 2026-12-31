@@ -138,7 +138,7 @@ address**, choose the one for your Wi-Fi or the phone's hotspot, then
 | **Notifications** | Appear as Windows notifications. Reply or dismiss on the **Notifications** screen. |
 | **Login codes (OTP)** | When a notification has a one-time code, the Windows notification gets a **Copy** button with the code, and so does its card on the **Notifications** screen (also in its right-click menu): click either, then paste (Ctrl+V) on the website. |
 | **Calls** | A panel appears at the bottom right of the screen: **Answer** or **Decline**. The audio stays on the phone (use its speaker or earbuds). |
-| **Clipboard** | Copy on the PC, paste on the phone. Automatic. From the phone: select text → **Send to computer** (or Share → Send to computer). |
+| **Clipboard** | Copy on the PC, paste on the phone: text and images (screenshots, pictures copied in a browser). Automatic. From the phone: select text → **Send to computer** (or Share → Send to computer); a copied image goes when you open Tellora or tap **Send clipboard to computer** in its notification. |
 | **Files** | PC → phone: drag files onto the Tellora window, click **Send Files…** on **File Transfer**, or in Explorer right-click files → **Send to → Tellora** (on Windows 11: **Show more options** first). Phone → PC: Share → **Send file to computer**. Files arrive in *Downloads\Tellora* on the PC and *Download/Tellora* on the phone. |
 | **Too many notifications?** | Right-click a notification → **Mute … on the PC**, or Notifications → **Apps** to pick apps. They still show on the phone. |
 | **Find my phone** | **Ring Phone** on the Overview, or right-click the tray icon. It rings loudly even on silent; tap **Stop** on the phone or open Tellora. |

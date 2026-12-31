@@ -217,9 +217,9 @@ Phone (client)                         Mac (server)
 | `nonce` | string | 32 random bytes, base64, new for every connection. |
 | `deviceName` | string | Name the user gave the device. |
 | `model` | string | Hardware model. |
-| `platform` | string | `"android"` or `"macos"`. |
+| `platform` | string | `"android"`, `"macos"` or `"windows"`. |
 | `appVersion` | string | Tellora app version. |
-| `capabilities` | string[] | Optional features this side supports. Unknown values are ignored. Defined so far: `"clipboard_image"` (see [Clipboard images](#clipboard-images)); phone only: `"remote_control"` and `"desktop_mode"` (see [Remote control](#remote-control-sealed)), and `"app_update"` (2.1.11+, see [Phone app updates](#phone-app-updates-sealed)). The Mac (2.0.5+) and the phone (2.0.6+) send it; the Windows app sends `[]`. |
+| `capabilities` | string[] | Optional features this side supports. Unknown values are ignored. Defined so far: `"clipboard_image"` (see [Clipboard images](#clipboard-images)); phone only: `"remote_control"` and `"desktop_mode"` (see [Remote control](#remote-control-sealed)), and `"app_update"` (2.1.11+, see [Phone app updates](#phone-app-updates-sealed)). The Mac (2.0.5+), the phone (2.0.6+) and the Windows app (2.0.8+) send it; older Windows apps send `[]`. |
 
 ### `auth` — phone → Mac, unencrypted
 
@@ -436,8 +436,8 @@ sender doesn't send longer text; a receiver that gets it anyway answers
 ### Clipboard images
 
 Images are sent only to a side whose `hello.capabilities` contains
-`"clipboard_image"`; a side that didn't advertise it (the Windows app, older
-apps) never receives one. They travel in a sealed
+`"clipboard_image"`; a side that didn't advertise it (older apps, including
+the Windows app before 2.0.8) never receives one. They travel in a sealed
 [binary frame](#binary-frames-file-data) with the header
 
 ```json
@@ -469,6 +469,16 @@ pixel size.
   `ContentResolver`, decodes it (applying EXIF rotation) and re-encodes it as
   PNG; a PNG that already fits is sent unchanged. The Mac writes it to the
   pasteboard as PNG and TIFF.
+- **Windows (2.0.8+)** plays the Mac's part. It reads the clipboard only
+  after Windows' clipboard sequence number (`GetClipboardSequenceNumber`)
+  changes, checked every 0.5 s. With no text it sends an image: the
+  registered `PNG` clipboard format unchanged when it fits (browsers,
+  Snipping Tool, Office), else any bitmap AWT can read (the DIB from Print
+  Screen or Paint) encoded as PNG. An image from the phone is written as the
+  `PNG` format byte for byte, plus DIB, JPEG and metafile copies made from
+  its pixels for apps such as Paint (those have no transparency: see-through
+  parts turn white). After its own writes it records the new sequence
+  number, so they aren't sent back.
 - **No echo.** Each side remembers the SHA-256 of the last image that crossed
   in either direction (the phone also remembers the hash of the source bytes
   it re-encoded) and doesn't send it back automatically. Its own clipboard

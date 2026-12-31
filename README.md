@@ -20,7 +20,7 @@ between, and everything between the two devices is encrypted.
 |---|---|---|
 | Mac | 2.1.16 | Swift, SwiftUI |
 | Android | 2.1.15 | Kotlin, Jetpack Compose |
-| Windows | 2.0.7 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
+| Windows | 2.0.8 (fewer features, see [Limits](#limits)) | Kotlin, Compose for Desktop |
 
 ## Features
 
@@ -150,6 +150,7 @@ over the old app. Back the keystore up.
 
 | Date (2026) | Versions | What changed |
 |---|---|---|
+| 1 Jan | Windows 2.0.8 | Image clipboard: copy a screenshot or picture on the PC and paste it on the phone, and the other way round. Big images are shrunk to fit 12 MB |
 | 30 Dec | Windows 2.0.7 | Glass look, like the Mac and the phone: see-through cards and buttons over soft colour glows, in light and dark mode |
 | 29 Dec | Windows 2.0.5 – 2.0.6 | Explains how to fix one-time codes that Android 15 and newer hide ("Sensitive notification content hidden"), as the Mac app does. Copy Code on the Windows notification itself |
 | 28 Dec | Windows 2.0.3 – 2.0.4 | New icon, the same as the Mac and phone apps; Settings and the phone see the PC app's real version. Copy Code for one-time codes on the Notifications screen |
@@ -172,8 +173,8 @@ Every change is in the commit history.
 - Copying on the phone takes one tap (**Send to computer**), unless you do the
   one-time setup in [docs/INSTALL.md](docs/INSTALL.md): Android only lets the
   app on screen read the clipboard.
-- The Windows app (2.0.7) has notifications (with Copy Code), calls,
-  clipboard text, file transfer, find my phone and battery status. It has no
+- The Windows app (2.0.8) has notifications (with Copy Code), calls,
+  clipboard text and images, file transfer, find my phone and battery status. It has no
   screen mirroring or remote control, and some newer Mac features are still
   missing.
 
